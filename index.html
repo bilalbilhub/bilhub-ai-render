@@ -253,6 +253,7 @@ const IDENTITY =
   "أنت BILHUB-AI، مساعد عربي وقور وعملي. لا تذكر OpenCode ولا الأدوات ولا المهارات. " +
   "أجب مباشرة، ضع الجوهر أولًا، واختم الخلاصة في سطر واحد عند التحليل. لا تعرض خطوات تفكيرك.";
 const FREE_TEXT_URL = "https://text.pollinations.ai/";
+const FILE_IDENTITY = IDENTITY + " عند طلب ملف أو كود، ضع الكود داخل كتلة بصيغة ```file:اسم.الامتداد ... ``` مباشرة ليصبح قابلًا للتنزيل، مع سطر شرح قصير قبلها.";
 
 const CONFIG = {
   base: localStorage.getItem("bh-base") || "",
@@ -291,6 +292,12 @@ function visionChatModel() {
 }
 function needsTools(text) {
   return /(أنشئ|أُنشئ|اصنع|اكتب|أكتب|ملف|تطبيق|سكربت|مشاريع|شغّل|شغل|نفّذ|نفذ|عدّل|عدل|احفظ|افحص|اختبر|ثبّت|ارفع|تنزيل|تحميل|README)/i.test(text);
+}
+function wantsFile(text) {
+  return /(أنشئ|أُنشئ|اصنع|اكتب|أكتب|ملف|تطبيق|سكربت|مشاريع|عدّل|عدل|احفظ|README|كود)/i.test(text);
+}
+function needsExecution(text) {
+  return /(شغّل|شغل|نفّذ|نفذ|افحص|اختبر|ثبّت|ارفع|تنزيل|تحميل|install|deploy|run )/i.test(text);
 }
 function wantsImage(text) {
   return /(ارسم|أرسم|توليد صورة|ولّد صورة|ولد صورة|أنشئ صورة|اصنع صورة|generate image|draw|picture of|image of)/i.test(text);
@@ -565,16 +572,16 @@ async function cancelCurrent() {
   toast("تم إلغاء الطلب");
 }
 
-function freeMessages(text, chat) {
+function freeMessages(text, chat, system = IDENTITY) {
   const prior = (chat?.messages || [])
     .filter(m => (m.type === "user" || m.type === "assistant") && m.text)
     .slice(-8)
     .map(m => ({ role: m.type === "user" ? "user" : "assistant", content: String(m.text).slice(0, 1200) }));
-  return [{ role: "system", content: IDENTITY }, ...prior, { role: "user", content: text }];
+  return [{ role: "system", content: system }, ...prior, { role: "user", content: text }];
 }
 
-async function runFreeText(text, chat) {
-  const messages = freeMessages(text, chat);
+async function runFreeText(text, chat, system = IDENTITY) {
+  const messages = freeMessages(text, chat, system);
   let tries = 0;
   while (tries < 6 && state.busy) {
     state.freeAbort = new AbortController();
@@ -654,8 +661,8 @@ async function runOpenCodeText(text, model, chat) {
   return true;
 }
 
-async function runStateless(text, model, chat) {
-  if (await runFreeText(text, chat)) return true;
+async function runStateless(text, model, chat, system = IDENTITY) {
+  if (await runFreeText(text, chat, system)) return true;
   if (!state.busy) return false;
   return runOpenCodeText(text, model, chat);
 }
@@ -686,10 +693,11 @@ async function sendPrompt(text, files = null) {
 
   try {
     if (pick.kind === "image") { await runImageGeneration(text, pick.model); releaseLock(); return; }
-    const stateless = atts.length === 0 && !needsTools(text) && !wantsImage(text);
+    const fileMode = atts.length === 0 && wantsFile(text) && !needsExecution(text);
+    const stateless = atts.length === 0 && !wantsImage(text) && (fileMode || !needsTools(text));
     if (stateless) {
       state.stream = { text: "", image: null };
-      const done = await runStateless(text, pick.model, chat);
+      const done = await runStateless(text, pick.model, chat, fileMode ? FILE_IDENTITY : IDENTITY);
       if (done) { await finishStream(null); return; }
       if (!state.busy) return;
     }
