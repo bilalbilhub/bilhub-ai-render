@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "bilhub",
+  "agents": {
+    "bilhub": {
+      "description": "مساعد BILHUB-AI الذكي",
+      "mode": "primary"
+    }
+  },
+  "instructions": ["/root/.config/opencode/BILHUB.md"],
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "webfetch", "resource": "*", "effect": "allow" },
+    { "action": "websearch", "resource": "*", "effect": "allow" }
+  ],
+  "experimental": {
+    "location_idle_timeout": false
+  }
+}

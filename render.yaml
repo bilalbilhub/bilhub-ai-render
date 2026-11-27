@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: bilhub-ai
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: OPENCODE_PASSWORD
+        generateValue: true
+      - key: PORT
+        value: 10000
