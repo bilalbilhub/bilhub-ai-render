@@ -252,6 +252,7 @@ const VISION_MODEL = "deepseek-v4.1-flash-free";
 const IDENTITY =
   "أنت BILHUB-AI، مساعد عربي وقور وعملي. لا تذكر OpenCode ولا الأدوات ولا المهارات. " +
   "أجب مباشرة، ضع الجوهر أولًا، واختم الخلاصة في سطر واحد عند التحليل. لا تعرض خطوات تفكيرك.";
+const FREE_TEXT_URL = "https://text.pollinations.ai/";
 
 const CONFIG = {
   base: localStorage.getItem("bh-base") || "",
@@ -272,7 +273,7 @@ const state = {
   models: [], visionModels: [], imageModels: [], defaultModel: null,
   chats: Array.isArray(saved.chats) ? saved.chats : [],
   sessionId: saved.active || null, messages: [],
-  attachments: [], stream: null, busy: false, fallbackTimer: null, eventAbort: null,
+  attachments: [], stream: null, busy: false, fallbackTimer: null, eventAbort: null, freeAbort: null,
   choice: saved.choice || "auto",
   appliedModel: null, recognition: null,
 };
@@ -328,7 +329,7 @@ async function api(path, opts = {}) {
     const raw = data?.error?.message || data?.message || data?.error || data || `HTTP ${res.status}`;
     const m = typeof raw === "string" ? raw : JSON.stringify(raw);
     if (/rate_limit|free usage limit|429/i.test(m)) {
-      throw new Error("الحد المجاني انتهى مؤقتًا؛ الخدمة ترجع تلقائيًا خلال ساعات.");
+      throw new Error("الخدمة مشغولة الآن، جرّب بعد قليل.");
     }
     throw new Error(m);
   }
@@ -554,6 +555,7 @@ function releaseLock() { localStorage.removeItem(LOCK_KEY); }
 async function cancelCurrent() {
   const sid = serverSid();
   clearTimeout(state.fallbackTimer);
+  if (state.freeAbort) state.freeAbort.abort();
   if (sid) await api(`/api/session/${encodeURIComponent(sid)}/interrupt`, { method: "POST" }).catch(() => {});
   state.stream = null;
   state.busy = false;
@@ -563,8 +565,75 @@ async function cancelCurrent() {
   toast("تم إلغاء الطلب");
 }
 
-async function runStateless(text, model) {
-  const chat = currentChat();
+function freeMessages(text, chat) {
+  const prior = (chat?.messages || [])
+    .filter(m => (m.type === "user" || m.type === "assistant") && m.text)
+    .slice(-8)
+    .map(m => ({ role: m.type === "user" ? "user" : "assistant", content: String(m.text).slice(0, 1200) }));
+  return [{ role: "system", content: IDENTITY }, ...prior, { role: "user", content: text }];
+}
+
+async function runFreeText(text, chat) {
+  const messages = freeMessages(text, chat);
+  let tries = 0;
+  while (tries < 6 && state.busy) {
+    state.freeAbort = new AbortController();
+    let res;
+    try {
+      res = await fetch(FREE_TEXT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stream: true, messages }),
+        signal: state.freeAbort.signal,
+      });
+    } catch (e) {
+      state.freeAbort = null;
+      return false;
+    }
+    if (res.status === 402) {
+      const info = await res.text();
+      const m = info.match(/wait\s+(\d+)\s+second/i);
+      const wait = Math.min(60, Math.max(1, Number(m?.[1] || 45)));
+      state.freeAbort = null;
+      if (!state.busy) return false;
+      toast(`جاري التحميل... ${wait} ث`);
+      await new Promise(r => setTimeout(r, (wait + 1) * 1000));
+      tries++;
+      continue;
+    }
+    if (!res.ok || !res.body) { state.freeAbort = null; return false; }
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buffer = "";
+    try {
+      while (state.busy) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buffer.indexOf("\n\n")) >= 0) {
+          const raw = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 2);
+          const line = raw.split("\n").find(l => l.startsWith("data: "));
+          if (!line || line.slice(6).trim() === "[DONE]") continue;
+          let chunk;
+          try { chunk = JSON.parse(line.slice(6)); } catch { continue; }
+          const delta = chunk?.choices?.[0]?.delta?.content || "";
+          if (delta && state.stream) { state.stream.text += delta; renderMessages(); }
+        }
+      }
+      await reader.cancel().catch(() => {});
+    } catch (e) {
+      state.freeAbort = null;
+      return false;
+    }
+    state.freeAbort = null;
+    return Boolean(state.stream?.text?.trim());
+  }
+  state.freeAbort = null;
+  return false;
+}
+
+async function runOpenCodeText(text, model, chat) {
   const prior = (chat?.messages || [])
     .filter(m => m.type === "user" || m.type === "assistant")
     .slice(-6)
@@ -575,17 +644,20 @@ async function runStateless(text, model) {
   if (model) body.model = { id: model.id, providerID: model.providerID || "opencode" };
   let res;
   try {
-    res = await api("/api/experimental/generate/text", {
-      method: "POST", body: JSON.stringify(body),
-    });
+    res = await api("/api/experimental/generate/text", { method: "POST", body: JSON.stringify(body) });
   } catch (err) {
-    if (/rate_limit|429|الحد المجاني/i.test(err.message)) throw err;
     return false;
   }
   const answer = (res.data?.text || "").trim();
   if (!answer) return false;
-  state.messages.push({ type: "assistant", text: answer, created: Date.now() });
+  if (state.stream) state.stream.text = answer;
   return true;
+}
+
+async function runStateless(text, model, chat) {
+  if (await runFreeText(text, chat)) return true;
+  if (!state.busy) return false;
+  return runOpenCodeText(text, model, chat);
 }
 
 async function sendPrompt(text, files = null) {
@@ -616,16 +688,10 @@ async function sendPrompt(text, files = null) {
     if (pick.kind === "image") { await runImageGeneration(text, pick.model); releaseLock(); return; }
     const stateless = atts.length === 0 && !needsTools(text) && !wantsImage(text);
     if (stateless) {
-      const done = await runStateless(text, pick.model);
-      if (done) {
-        state.busy = false;
-        releaseLock();
-        updateSend();
-        renderMessages();
-        saveState();
-        renderHistory();
-        return;
-      }
+      state.stream = { text: "", image: null };
+      const done = await runStateless(text, pick.model, chat);
+      if (done) { await finishStream(null); return; }
+      if (!state.busy) return;
     }
     state.stream = { text: "", image: null };
     const sid = await ensureServerSession();
@@ -661,6 +727,7 @@ async function finishStream(sid = serverSid()) {
   state.busy = false;
   releaseLock();
   updateSend();
+  saveChatMessages(state.sessionId);
   let synced = false;
   if (sid) {
     try {
@@ -684,7 +751,7 @@ async function finishStream(sid = serverSid()) {
     } catch (e) { /* نحتفظ بما وصل عبر البث */ }
   }
   if (!synced && (streamed.text.trim() || streamed.image)) {
-    const chat = state.chats.find(c => c.serverId === sid) || currentChat();
+    const chat = (sid && state.chats.find(c => c.serverId === sid)) || currentChat();
     if (chat) {
       chat.messages.push({ type: "assistant", text: streamed.text, image: streamed.image, created: Date.now() });
       chat.updated = Date.now();
