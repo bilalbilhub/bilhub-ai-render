@@ -247,6 +247,11 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const AGENT = "bilhub";
 const WORKSPACE = "/";
+const FAST_MODEL = "deepseek-v4.1-flash-free";
+const VISION_MODEL = "deepseek-v4.1-flash-free";
+const IDENTITY =
+  "أنت BILHUB-AI، مساعد عربي وقور وعملي. لا تذكر OpenCode ولا الأدوات ولا المهارات. " +
+  "أجب مباشرة، ضع الجوهر أولًا، واختم الخلاصة في سطر واحد عند التحليل. لا تعرض خطوات تفكيرك.";
 
 const CONFIG = {
   base: localStorage.getItem("bh-base") || "",
@@ -272,6 +277,23 @@ const state = {
   appliedModel: null, recognition: null,
 };
 function currentChat() { return state.chats.find(c => c.id === state.sessionId) || null; }
+function chatById(id) { return state.chats.find(c => c.id === id) || null; }
+function serverSid(id = state.sessionId) { return chatById(id)?.serverId || null; }
+function modelById(id) { return state.models.find(m => m.id === id) || null; }
+function fastChatModel() {
+  return modelById(FAST_MODEL) ||
+    state.models.find(m => /flash|lightning/i.test(m.name)) ||
+    state.defaultModel || state.models[0] || null;
+}
+function visionChatModel() {
+  return modelById(VISION_MODEL) || state.visionModels[0] || fastChatModel();
+}
+function needsTools(text) {
+  return /(أنشئ|أُنشئ|اصنع|اكتب|أكتب|ملف|تطبيق|سكربت|مشاريع|شغّل|شغل|نفّذ|نفذ|عدّل|عدل|احفظ|افحص|اختبر|ثبّت|ارفع|تنزيل|تحميل|README)/i.test(text);
+}
+function wantsImage(text) {
+  return /(ارسم|أرسم|توليد صورة|ولّد صورة|ولد صورة|أنشئ صورة|اصنع صورة|generate image|draw|picture of|image of)/i.test(text);
+}
 
 function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
 function qs(obj) {
@@ -303,33 +325,51 @@ async function api(path, opts = {}) {
   let data;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   if (!res.ok) {
-    const m = data?.error?.message || data?.message || data?.error || data || `HTTP ${res.status}`;
-    throw new Error(typeof m === "string" ? m : JSON.stringify(m));
+    const raw = data?.error?.message || data?.message || data?.error || data || `HTTP ${res.status}`;
+    const m = typeof raw === "string" ? raw : JSON.stringify(raw);
+    if (/rate_limit|free usage limit|429/i.test(m)) {
+      throw new Error("الحد المجاني انتهى مؤقتًا؛ الخدمة ترجع تلقائيًا خلال ساعات.");
+    }
+    throw new Error(m);
   }
   return data;
 }
 function messageText(m) {
   return (m.content || []).filter(p => p.type === "text").map(p => p.text || "").join("\n");
 }
-function saveState() {
-  const chat = currentChat();
-  if (chat) {
-    chat.messages = state.messages
-      .filter(m => m.type === "user" || m.type === "assistant")
-      .slice(-200)
-      .map(m => ({ type: m.type, text: m.text || "", image: m.image || null, files: m.files || [], created: m.created || Date.now() }));
-    if ((!chat.title || chat.title === "محادثة جديدة") && chat.messages.length) {
-      const first = chat.messages.find(m => m.type === "user");
-      if (first) chat.title = first.text.replace(/\s+/g, " ").slice(0, 48);
-    }
-    chat.updated = Date.now();
+function collectMessages() {
+  return state.messages
+    .filter(m => m.type === "user" || m.type === "assistant")
+    .slice(-200)
+    .map(m => ({ type: m.type, text: m.text || "", image: m.image || null, files: m.files || [], created: m.created || Date.now() }));
+}
+function saveChatMessages(chatId = state.sessionId) {
+  const chat = chatById(chatId);
+  if (!chat) return null;
+  chat.messages = collectMessages();
+  if ((!chat.title || chat.title === "محادثة جديدة") && chat.messages.length) {
+    const first = chat.messages.find(m => m.type === "user");
+    if (first) chat.title = first.text.replace(/\s+/g, " ").slice(0, 48);
   }
+  chat.updated = Date.now();
+  return chat;
+}
+function persistChats() {
   localStorage.setItem("bh2-chats", JSON.stringify(state.chats.slice(0, 80)));
+}
+function saveState() {
+  saveChatMessages();
+  persistChats();
   localStorage.setItem("bh2-active", state.sessionId || "");
   localStorage.setItem("bh2-choice", state.choice);
 }
 function setStatus(text, cls = "") { $("#dot").className = "dot " + cls; $("#statusText").textContent = text; }
-function updateSend() { $("#sendBtn").disabled = state.busy || !$("#input").value.trim(); }
+function updateSend() {
+  const btn = $("#sendBtn");
+  btn.disabled = !state.busy && !$("#input").value.trim();
+  btn.textContent = state.busy ? "■" : "↑";
+  btn.title = state.busy ? "إلغاء" : "إرسال";
+}
 
 function inline(text) {
   return esc(text)
@@ -398,16 +438,19 @@ function renderModelMenu() {
   ).join("");
 }
 function resolveModel(text, files) {
-  const wantsImage = /(ارسم|أرسم|صورة|صور|توليد صورة|أنشئ صورة|generate image|draw|picture of|image of)/i.test(text);
-  if (wantsImage && state.imageModels.length) return { kind: "image", model: state.imageModels[0] };
   const hasImage = (files || []).some(a => a.type === "image");
+  if (wantsImage(text) && !hasImage && state.imageModels.length) {
+    return { kind: "image", model: state.imageModels[0] };
+  }
   if (state.choice !== "auto") {
     const chosen = state.models.find(m => m.id === state.choice);
-    if (chosen) return { kind: "chat", model: hasImage && !(chosen.capabilities?.input || []).includes("image") && state.visionModels.length ? state.visionModels[0] : chosen };
+    if (chosen) {
+      const canSee = (chosen.capabilities?.input || []).includes("image");
+      return { kind: "chat", model: hasImage && !canSee ? visionChatModel() : chosen };
+    }
   }
-  if (hasImage && state.visionModels.length) return { kind: "chat", model: state.visionModels[0] };
-  const def = state.defaultModel && state.models.find(m => m.id === state.defaultModel.id);
-  return { kind: "chat", model: def || state.models[0] || null };
+  if (hasImage) return { kind: "chat", model: visionChatModel() };
+  return { kind: "chat", model: fastChatModel() };
 }
 
 async function refreshInfo() {
@@ -422,13 +465,12 @@ async function loadModels() {
   state.defaultModel = def?.data || null;
   renderModelMenu();
 }
-async function createSession(select = true) {
-  let res;
-  const body = { title: "BILHUB-AI", location: { directory: WORKSPACE }, agent: AGENT };
-  try { res = await api("/api/session", { method: "POST", body: JSON.stringify(body) }); }
-  catch (e) { res = await api("/api/session", { method: "POST", body: JSON.stringify({ ...body, agent: "build" }) }); }
-  const id = res.data.id;
-  state.chats.unshift({ id, title: "محادثة جديدة", messages: [], created: Date.now(), updated: Date.now() });
+function createSession(select = true) {
+  const id = `local_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  state.chats.unshift({
+    id, serverId: null, title: "محادثة جديدة", messages: [],
+    created: Date.now(), updated: Date.now(),
+  });
   if (select) {
     state.sessionId = id;
     state.messages = [];
@@ -439,13 +481,26 @@ async function createSession(select = true) {
   renderHistory();
   return id;
 }
+async function ensureServerSession() {
+  const existing = serverSid();
+  if (existing) return existing;
+  const body = { title: "BILHUB-AI", location: { directory: WORKSPACE }, agent: AGENT };
+  let res;
+  try { res = await api("/api/session", { method: "POST", body: JSON.stringify(body) }); }
+  catch (e) { res = await api("/api/session", { method: "POST", body: JSON.stringify({ ...body, agent: "build" }) }); }
+  const sid = res.data.id;
+  const chat = currentChat();
+  if (chat) { chat.serverId = sid; saveState(); }
+  return sid;
+}
 async function loadSessions() {
-  if (!state.chats.length) { await createSession(true); return; }
-  if (!state.chats.some(c => c.id === state.sessionId)) {
+  if (!state.chats.length) { createSession(true); return; }
+  if (!chatById(state.sessionId)) {
     state.sessionId = state.chats[0].id;
     state.messages = [];
+    state.appliedModel = null;
   }
-  await loadMessages();
+  loadMessages();
   renderHistory();
 }
 async function loadMessages() {
@@ -454,11 +509,13 @@ async function loadMessages() {
   renderMessages();
 }
 async function applyModel(model) {
-  if (!model || !state.sessionId || state.appliedModel === model.id) return;
+  if (!model) return;
+  const sid = await ensureServerSession();
+  if (state.appliedModel === model.id && serverSid() === sid) return;
   try {
-    await api(`/api/session/${encodeURIComponent(state.sessionId)}/model`, {
+    await api(`/api/session/${encodeURIComponent(sid)}/model`, {
       method: "POST",
-      body: JSON.stringify({ model: { id: model.id, providerID: model.providerID } }),
+      body: JSON.stringify({ model: { id: model.id, providerID: model.providerID || "opencode" } }),
     });
     state.appliedModel = model.id;
   } catch (e) { /* يبقى الموديل الافتراضي */ }
@@ -483,28 +540,97 @@ async function runImageGeneration(prompt, model) {
   renderMessages();
   saveState();
 }
+const LOCK_KEY = "bh2-request-lock";
+function acquireLock() {
+  try {
+    const v = JSON.parse(localStorage.getItem(LOCK_KEY) || "null");
+    if (v && Date.now() - v < 60000) return false;
+  } catch (e) {}
+  localStorage.setItem(LOCK_KEY, String(Date.now()));
+  return true;
+}
+function releaseLock() { localStorage.removeItem(LOCK_KEY); }
+
+async function cancelCurrent() {
+  const sid = serverSid();
+  clearTimeout(state.fallbackTimer);
+  if (sid) await api(`/api/session/${encodeURIComponent(sid)}/interrupt`, { method: "POST" }).catch(() => {});
+  state.stream = null;
+  state.busy = false;
+  releaseLock();
+  updateSend();
+  renderMessages();
+  toast("تم إلغاء الطلب");
+}
+
+async function runStateless(text, model) {
+  const chat = currentChat();
+  const prior = (chat?.messages || [])
+    .filter(m => m.type === "user" || m.type === "assistant")
+    .slice(-6)
+    .map(m => `${m.type === "user" ? "المستخدم" : "المساعد"}: ${m.text || ""}`)
+    .join("\n");
+  const prompt = `${IDENTITY}\n\n${prior ? `سياق المحادثة:\n${prior}\n\n` : ""}طلب المستخدم:\n${text}\n\nأجب مباشرة بالعربية، بلا مقدمات وبلا عرض تفكير.`;
+  const body = { prompt };
+  if (model) body.model = { id: model.id, providerID: model.providerID || "opencode" };
+  let res;
+  try {
+    res = await api("/api/experimental/generate/text", {
+      method: "POST", body: JSON.stringify(body),
+    });
+  } catch (err) {
+    if (/rate_limit|429|الحد المجاني/i.test(err.message)) throw err;
+    return false;
+  }
+  const answer = (res.data?.text || "").trim();
+  if (!answer) return false;
+  state.messages.push({ type: "assistant", text: answer, created: Date.now() });
+  return true;
+}
+
 async function sendPrompt(text, files = null) {
   if (state.busy || !text.trim()) return;
+  if (!acquireLock()) { toast("في طلب شغّال حاليًا، انتظر قليلًا"); return; }
+  if (!state.sessionId) createSession(true);
   const atts = files || state.attachments.slice();
   const pick = resolveModel(text, atts);
-  state.messages.push({ type: "user", text, created: Date.now(), files: atts.map(a => a.name) });
+  const userMsg = { type: "user", text, created: Date.now(), files: atts.map(a => a.name) };
+  state.messages.push(userMsg);
   state.attachments = [];
-  state.stream = { text: "", image: null };
+  state.stream = null;
   state.busy = true;
   updateSend();
   renderAttachments();
   renderMessages();
   $("#input").value = "";
   updateSend();
+  const chat = currentChat();
+  if (chat && (!chat.title || chat.title === "محادثة جديدة")) {
+    chat.title = text.replace(/\s+/g, " ").slice(0, 48);
+    chat.updated = Date.now();
+  }
+  persistChats();
+  renderHistory();
+
   try {
-    if (!state.sessionId) await createSession(true);
-    const chat = currentChat();
-    if (chat && (!chat.title || chat.title === "محادثة جديدة")) chat.title = text.replace(/\s+/g, " ").slice(0, 48);
-    saveState();
-    renderHistory();
-    if (pick.kind === "image") { await runImageGeneration(text, pick.model); return; }
+    if (pick.kind === "image") { await runImageGeneration(text, pick.model); releaseLock(); return; }
+    const stateless = atts.length === 0 && !needsTools(text) && !wantsImage(text);
+    if (stateless) {
+      const done = await runStateless(text, pick.model);
+      if (done) {
+        state.busy = false;
+        releaseLock();
+        updateSend();
+        renderMessages();
+        saveState();
+        renderHistory();
+        return;
+      }
+    }
+    state.stream = { text: "", image: null };
+    const sid = await ensureServerSession();
     await applyModel(pick.model);
-    await api(`/api/session/${encodeURIComponent(state.sessionId)}/prompt`, {
+    await api(`/api/session/${encodeURIComponent(sid)}/prompt`, {
       method: "POST",
       body: JSON.stringify({
         text,
@@ -512,20 +638,28 @@ async function sendPrompt(text, files = null) {
       }),
     });
     clearTimeout(state.fallbackTimer);
-    state.fallbackTimer = setTimeout(() => finishStream(), 120000);
-    api(`/api/experimental/session/${encodeURIComponent(state.sessionId)}/wait`, { method: "POST" })
-      .then(() => finishStream()).catch(() => {});
+    state.fallbackTimer = setTimeout(() => finishStream(sid), 45000);
+    api(`/api/experimental/session/${encodeURIComponent(sid)}/wait`, { method: "POST" })
+      .then(() => finishStream(sid)).catch(() => {});
   } catch (err) {
-    state.stream = null; state.busy = false; updateSend(); renderMessages(); toast(err.message, "err");
+    const i = state.messages.indexOf(userMsg);
+    if (i >= 0) state.messages.splice(i, 1);
+    state.stream = null;
+    state.busy = false;
+    releaseLock();
+    updateSend();
+    renderMessages();
+    toast(err.message, "err");
   }
 }
-async function finishStream() {
+
+async function finishStream(sid = serverSid()) {
   if (!state.busy && !state.stream) return;
   clearTimeout(state.fallbackTimer);
-  const sid = state.sessionId;
   const streamed = state.stream ? { text: state.stream.text || "", image: state.stream.image || null } : { text: "", image: null };
   state.stream = null;
   state.busy = false;
+  releaseLock();
   updateSend();
   let synced = false;
   if (sid) {
@@ -537,11 +671,25 @@ async function finishStream() {
         created: m.time?.created || Date.now(),
         files: (m.content || []).filter(p => p.type === "file").map(p => p.name || "مرفق"),
       }));
-      if (server.length) { state.messages = server; synced = true; }
+      const chat = state.chats.find(c => c.serverId === sid);
+      if (server.length && chat) {
+        chat.messages = server;
+        if ((!chat.title || chat.title === "محادثة جديدة") && server.some(m => m.type === "user")) {
+          chat.title = server.find(m => m.type === "user").text.replace(/\s+/g, " ").slice(0, 48);
+        }
+        chat.updated = Date.now();
+        synced = true;
+        if (chat.id === state.sessionId) state.messages = server.map(m => ({ ...m }));
+      }
     } catch (e) { /* نحتفظ بما وصل عبر البث */ }
   }
   if (!synced && (streamed.text.trim() || streamed.image)) {
-    state.messages.push({ type: "assistant", text: streamed.text, image: streamed.image, created: Date.now() });
+    const chat = state.chats.find(c => c.serverId === sid) || currentChat();
+    if (chat) {
+      chat.messages.push({ type: "assistant", text: streamed.text, image: streamed.image, created: Date.now() });
+      chat.updated = Date.now();
+      if (chat.id === state.sessionId) state.messages = chat.messages.map(m => ({ ...m }));
+    }
   }
   saveState();
   renderMessages();
@@ -577,17 +725,18 @@ async function connectEvents() {
 }
 function handleEvent(ev) {
   const sid = ev.data?.sessionID;
-  if (ev.type === "permission.asked" && sid === state.sessionId && ev.data?.id) {
+  if (!sid) return;
+  if (ev.type === "permission.asked" && sid === serverSid() && ev.data?.id) {
     api(`/api/session/${encodeURIComponent(sid)}/permission/${encodeURIComponent(ev.data.id)}/reply`, {
       method: "POST", body: JSON.stringify({ decision: "always" }),
     }).catch(() => {});
     return;
   }
-  if (!sid || sid !== state.sessionId || !state.stream) return;
+  if (sid !== serverSid() || !state.stream) return;
   if (ev.type === "session.text.delta") {
     state.stream.text += ev.data.delta || "";
     renderMessages();
-  } else if (ev.type === "session.idle") finishStream();
+  } else if (ev.type === "session.idle") finishStream(sid);
 }
 
 async function readFiles(list) {
@@ -636,7 +785,10 @@ function toggleDictation() {
 }
 
 function bindUI() {
-  $("#sendBtn").onclick = () => sendPrompt($("#input").value.trim());
+  $("#sendBtn").onclick = () => {
+    if (state.busy) { cancelCurrent(); return; }
+    sendPrompt($("#input").value.trim());
+  };
   $("#input").addEventListener("input", () => {
     $("#input").style.height = "auto";
     $("#input").style.height = Math.min($("#input").scrollHeight, 170) + "px";
@@ -648,17 +800,25 @@ function bindUI() {
   $("#attachBtn").onclick = () => $("#fileInput").click();
   $("#fileInput").onchange = async e => { await readFiles(e.target.files); e.target.value = ""; };
   $("#micBtn").onclick = toggleDictation;
-  $("#newChatBtn").onclick = async () => {
-    try { await createSession(true); renderMessages(); $("#rail").classList.remove("open"); }
-    catch (err) { toast(err.message, "err"); }
+  $("#newChatBtn").onclick = () => {
+    if (state.busy) { toast("انتظر اكتمال الرد قبل فتح محادثة جديدة"); return; }
+    createSession(true);
+    renderMessages();
+    $("#rail").classList.remove("open");
   };
   $("#menuBtn").onclick = () => $("#rail").classList.toggle("open");
   $("#historyList").addEventListener("click", async e => {
     const item = e.target.closest(".hist-item");
     if (!item) return;
-    state.sessionId = item.dataset.id;
-    saveState();
-    await loadMessages();
+    const target = item.dataset.id;
+    if (target === state.sessionId) { $("#rail").classList.remove("open"); return; }
+    if (state.busy) { toast("انتظر اكتمال الرد قبل التبديل"); return; }
+    saveChatMessages(state.sessionId);
+    persistChats();
+    state.sessionId = target;
+    state.appliedModel = null;
+    localStorage.setItem("bh2-active", target);
+    loadMessages();
     renderHistory();
     $("#rail").classList.remove("open");
   });
@@ -703,10 +863,9 @@ async function init() {
     return;
   }
   try {
-    await refreshInfo();
-    await loadModels();
-    await loadSessions();
     connectEvents();
+    updateSend();
+    await Promise.all([refreshInfo(), loadModels(), loadSessions()]);
   } catch (err) {
     setStatus("تعذّر الاتصال", "off");
     toast(err.message, "err");
