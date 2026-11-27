@@ -16,13 +16,17 @@
     --accent-soft: #e8f0fe;
     --user: #eef2ff;
     --code-bg: #f6f8fc;
+    --accent-2: #6bb7ff;
+    --shadow: 0 10px 30px rgba(20,30,60,.08);
     --radius: 20px;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
     margin: 0; font-family: "Segoe UI", Tahoma, Arial, sans-serif; color: var(--text);
-    background: var(--bg); overflow: hidden;
+    background: radial-gradient(circle at 85% -10%, #e3f0ff 0, transparent 38%),
+                radial-gradient(circle at -10% 100%, #eef0ff 0, transparent 35%), var(--bg);
+    overflow: hidden;
   }
   button, textarea, input { font: inherit; }
   button { cursor: pointer; }
@@ -60,7 +64,8 @@
   .main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
   .head {
     height: 58px; flex: 0 0 58px; display: flex; align-items: center; gap: 10px;
-    padding: 0 22px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.75);
+    padding: 0 22px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.78);
+    backdrop-filter: blur(12px); box-shadow: 0 2px 14px rgba(20,30,60,.035);
   }
   .menu-btn { display: none; }
   .head b { font-size: 15px; }
@@ -90,7 +95,11 @@
     padding: 11px 16px; font-size: 14px; white-space: pre-wrap; word-break: break-word;
   }
   .msg.assistant { align-self: stretch; max-width: 100%; }
-  .msg.assistant .answer { font-size: 14.5px; word-break: break-word; }
+  .msg.assistant .answer {
+    font-size: 14.5px; word-break: break-word; background: rgba(255,255,255,.82);
+    border: 1px solid var(--line); border-radius: 18px 18px 18px 6px;
+    padding: 13px 17px; box-shadow: 0 4px 18px rgba(20,30,60,.035);
+  }
   .answer p { margin: 0 0 10px; }
   .answer code:not(pre code) {
     background: #eef1f7; border-radius: 6px; padding: 2px 6px; font-family: Consolas, monospace; font-size: 12.5px;
@@ -123,8 +132,10 @@
   .composer-area { flex: 0 0 auto; padding: 8px 20px 18px; background: linear-gradient(to top, var(--bg) 65%, transparent); }
   .composer {
     max-width: 820px; margin: auto; background: var(--surface); border: 1px solid var(--line);
-    border-radius: 24px; padding: 10px 12px 8px; box-shadow: 0 10px 30px rgba(20,30,60,.08); position: relative;
+    border-radius: 24px; padding: 10px 12px 8px; box-shadow: var(--shadow); position: relative;
+    transition: border-color .18s, box-shadow .18s;
   }
+  .composer:focus-within { border-color: #bcd5f7; box-shadow: 0 12px 34px rgba(26,115,232,.14); }
   .att-row { display: flex; gap: 6px; flex-wrap: wrap; }
   .att-row:empty { display: none; }
   .att {
@@ -146,8 +157,10 @@
   .icon-btn.recording { background: #fee2e2; color: #b91c1c; }
   .send {
     width: 38px; height: 38px; flex: 0 0 38px; border: 0; border-radius: 12px;
-    background: var(--accent); color: #fff; font-size: 20px; line-height: 1;
+    background: linear-gradient(135deg, #1a73e8, #4f9bff); color: #fff; font-size: 20px; line-height: 1;
+    box-shadow: 0 4px 12px rgba(26,115,232,.28); transition: transform .15s;
   }
+  .send:not(:disabled):hover { transform: translateY(-1px); }
   .send:disabled { background: #cbd5e1; cursor: not-allowed; }
   .composer-foot { display: flex; align-items: center; gap: 12px; padding-top: 6px; }
   .model-pill {
@@ -172,6 +185,13 @@
   .toast.err { background: #b91c1c; }
   .toast.ok { background: #166534; }
 
+  .history::-webkit-scrollbar, .thread::-webkit-scrollbar, pre::-webkit-scrollbar { width: 7px; height: 7px; }
+  .history::-webkit-scrollbar-thumb, .thread::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb { background: #cfd6e4; border-radius: 6px; }
+  .hist-item.active { border-inline-start: 3px solid var(--accent); padding-inline-start: 9px; }
+  .welcome h2 { background: linear-gradient(135deg, #1a73e8, #4f9bff); -webkit-background-clip: text; color: transparent; }
+  .suggest button { transition: transform .15s, background .15s; }
+  .suggest button:hover { transform: translateY(-1px); }
+
   @media (max-width: 820px) {
     .rail { position: fixed; inset-block: 0; inset-inline-start: 0; transform: translateX(100%); transition: .2s ease; box-shadow: 0 0 30px rgba(0,0,0,.12); }
     body[dir="rtl"] .rail { transform: translateX(-100%); }
@@ -180,6 +200,8 @@
     .head { padding: 0 14px; }
     .thread { padding: 16px 12px 6px; }
     .composer-area { padding: 6px 10px 12px; }
+    .hint { display: none; }
+    .msg.user { max-width: 92%; }
   }
 </style>
 </head>
@@ -250,7 +272,9 @@ const WORKSPACE = "/";
 const FAST_MODEL = "deepseek-v4.1-flash-free";
 const VISION_MODEL = "deepseek-v4.1-flash-free";
 const IDENTITY =
-  "أنت BILHUB-AI، مساعد عربي وقور وعملي. لا تذكر OpenCode ولا الأدوات ولا المهارات. " +
+  "أنت BILHUB-AI فقط، مساعد عربي وقور وعملي صُنع سنة 2026 ضمن مشروع BILHUB. " +
+  "لا تذكر OpenAI ولا ChatGPT ولا GPT ولا أي شركة أو نموذج أو مساعد آخر، ولا الأدوات والمهارات. " +
+  "إذا سُئلت عن عمرك أو من صنعك أو مؤسسك قل: أنا BILHUB-AI، مساعد عربي صُنع سنة 2026، وليس لديّ عمر بشري. " +
   "أجب مباشرة، ضع الجوهر أولًا، واختم الخلاصة في سطر واحد عند التحليل. لا تعرض خطوات تفكيرك.";
 const FREE_TEXT_URL = "https://text.pollinations.ai/";
 const FILE_IDENTITY = IDENTITY + " عند طلب ملف أو كود، ضع الكود داخل كتلة بصيغة ```file:اسم.الامتداد ... ``` مباشرة ليصبح قابلًا للتنزيل، مع سطر شرح قصير قبلها.";
@@ -265,8 +289,26 @@ function authHeaders() {
 
 // المحادثات خاصة بهذا الجهاز فقط. نُزيل مفاتيح النسخة القديمة التي كانت تعرض جلسات السيرفر.
 ["bh-state", "bh-titles", "bh-cache", "bh-base", "bh-pass"].forEach(k => localStorage.removeItem(k));
+function loadSavedChats() {
+  let raw = [];
+  try { raw = JSON.parse(localStorage.getItem("bh2-chats") || "[]"); } catch { return []; }
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 40).map(c => {
+    const msgs = Array.isArray(c.messages) ? c.messages.slice(-60).map(m => {
+      const img = String(m.image || "");
+      return {
+        type: m.type,
+        text: String(m.text || "").slice(0, 8000),
+        image: img.startsWith("data:") && img.length <= 60000 ? img : null,
+        files: (m.files || []).map(f => String(typeof f === "string" ? f : f.name || "").slice(0, 120)),
+        created: m.created || Date.now(),
+      };
+    }) : [];
+    return { ...c, messages: msgs };
+  });
+}
 const saved = {
-  chats: (() => { try { return JSON.parse(localStorage.getItem("bh2-chats") || "[]"); } catch { return []; } })(),
+  chats: loadSavedChats(),
   active: localStorage.getItem("bh2-active") || null,
   choice: localStorage.getItem("bh2-choice") || "auto",
 };
@@ -301,6 +343,24 @@ function needsExecution(text) {
 }
 function wantsImage(text) {
   return /(ارسم|أرسم|توليد صورة|ولّد صورة|ولد صورة|أنشئ صورة|اصنع صورة|generate image|draw|picture of|image of)/i.test(text);
+}
+function quickAnswer(text) {
+  const q = String(text || "");
+  if (/(مين انت|من أنت|ما اسمك|who are you)/i.test(q))
+    return "أنا BILHUB-AI، مساعد عربي صُنع سنة 2026. سريع، دقيق، وعملي.";
+  if (/(مين (موسسك|صنعك|عملك|أنشأك|خلك)|من (صنعك|أنشأك|أسسك)|who (made|created|founded) you|متى تأسست)/i.test(q))
+    return "أنا BILHUB-AI، صُنعت سنة 2026 ضمن مشروع BILHUB. ليس لديّ مؤسس بشري، بل صُمّمت لتكون مساعدًا عربيًا سريعًا ودقيقًا.";
+  if (/(كم عمرك|عمرك|how old are you)/i.test(q))
+    return "أنا BILHUB-AI، صُنعت سنة 2026، وليس لديّ عمر بشري.";
+  return null;
+}
+function cleanAnswer(s) {
+  return String(s || "")
+    .replace(/أنا\s+(نموذج|مساعد)?\s*ذكاء\s+اصطناعي\s+(من\s+)?(?:OpenAI|ChatGPT|GPT)/gi, "أنا BILHUB-AI")
+    .replace(/OpenAI|ChatGPT|GPT[-\s]?\d+(?:\.\d+)?|Claude|Gemini|Llama|DeepSeek|Mistral/gi, "BILHUB-AI")
+    .replace(/أسّست\s+BILHUB-AI[^.،\n]*/gi, "صُنعت سنة 2026")
+    .replace(/عام\s+2015|سنة\s+2015/gi, "سنة 2026")
+    .replace(/صُنعت\s+BILHUB-AI\s+سنة\s+2026/gi, "صُنعت سنة 2026");
 }
 
 function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
@@ -348,8 +408,17 @@ function messageText(m) {
 function collectMessages() {
   return state.messages
     .filter(m => m.type === "user" || m.type === "assistant")
-    .slice(-200)
-    .map(m => ({ type: m.type, text: m.text || "", image: m.image || null, files: m.files || [], created: m.created || Date.now() }));
+    .slice(-60)
+    .map(m => {
+      const img = String(m.image || "");
+      return {
+        type: m.type,
+        text: m.text || "",
+        image: img.startsWith("data:") && img.length <= 60000 ? img : null,
+        files: (m.files || []).map(f => String(typeof f === "string" ? f : f.name || "").slice(0, 120)),
+        created: m.created || Date.now(),
+      };
+    });
 }
 function saveChatMessages(chatId = state.sessionId) {
   const chat = chatById(chatId);
@@ -363,7 +432,7 @@ function saveChatMessages(chatId = state.sessionId) {
   return chat;
 }
 function persistChats() {
-  localStorage.setItem("bh2-chats", JSON.stringify(state.chats.slice(0, 80)));
+  localStorage.setItem("bh2-chats", JSON.stringify(state.chats.slice(0, 40)));
 }
 function saveState() {
   saveChatMessages();
@@ -418,10 +487,17 @@ function renderMessages() {
   });
   if (state.stream) {
     const img = state.stream.image ? `<img class="gen-image" src="${esc(state.stream.image)}" alt="صورة مولّدة">` : "";
-    parts.push(`<div class="msg assistant"><div class="answer">${renderRich(state.stream.text || "")}${img}<span class="cursor"></span></div></div>`);
+    parts.push(`<div class="msg assistant" id="streamBubble"><div class="answer" id="streamBody">${inline(state.stream.text || "")}${img}<span class="cursor"></span></div></div>`);
   }
   box.innerHTML = parts.join("");
   $("#welcome").style.display = state.messages.length || state.stream ? "none" : "";
+  $("#thread").scrollTop = $("#thread").scrollHeight;
+}
+function renderStreamDelta() {
+  const body = $("#streamBody");
+  if (!body) { renderMessages(); return; }
+  const img = state.stream?.image ? `<img class="gen-image" src="${esc(state.stream.image)}" alt="صورة مولّدة">` : "";
+  body.innerHTML = inline(state.stream?.text || "") + img + '<span class="cursor"></span>';
   $("#thread").scrollTop = $("#thread").scrollHeight;
 }
 function renderHistory() {
@@ -575,8 +651,8 @@ async function cancelCurrent() {
 function freeMessages(text, chat, system = IDENTITY) {
   const prior = (chat?.messages || [])
     .filter(m => (m.type === "user" || m.type === "assistant") && m.text)
-    .slice(-8)
-    .map(m => ({ role: m.type === "user" ? "user" : "assistant", content: String(m.text).slice(0, 1200) }));
+    .slice(-5)
+    .map(m => ({ role: m.type === "user" ? "user" : "assistant", content: String(m.text).slice(0, 600) }));
   return [{ role: "system", content: system }, ...prior, { role: "user", content: text }];
 }
 
@@ -625,7 +701,7 @@ async function runFreeText(text, chat, system = IDENTITY) {
           let chunk;
           try { chunk = JSON.parse(line.slice(6)); } catch { continue; }
           const delta = chunk?.choices?.[0]?.delta?.content || "";
-          if (delta && state.stream) { state.stream.text += delta; renderMessages(); }
+          if (delta && state.stream) { state.stream.text += delta; renderStreamDelta(); }
         }
       }
       await reader.cancel().catch(() => {});
@@ -692,6 +768,12 @@ async function sendPrompt(text, files = null) {
   renderHistory();
 
   try {
+    const quick = atts.length === 0 && !wantsImage(text) ? quickAnswer(text) : null;
+    if (quick) {
+      state.stream = { text: quick, image: null };
+      await finishStream(null);
+      return;
+    }
     if (pick.kind === "image") { await runImageGeneration(text, pick.model); releaseLock(); return; }
     const fileMode = atts.length === 0 && wantsFile(text) && !needsExecution(text);
     const stateless = atts.length === 0 && !wantsImage(text) && (fileMode || !needsTools(text));
@@ -730,7 +812,7 @@ async function sendPrompt(text, files = null) {
 async function finishStream(sid = serverSid()) {
   if (!state.busy && !state.stream) return;
   clearTimeout(state.fallbackTimer);
-  const streamed = state.stream ? { text: state.stream.text || "", image: state.stream.image || null } : { text: "", image: null };
+  const streamed = state.stream ? { text: cleanAnswer(state.stream.text || ""), image: state.stream.image || null } : { text: "", image: null };
   state.stream = null;
   state.busy = false;
   releaseLock();
@@ -742,7 +824,7 @@ async function finishStream(sid = serverSid()) {
       const res = await api(`/api/session/${encodeURIComponent(sid)}/message`);
       const server = (res.data || []).slice().reverse().filter(m => m.type === "user" || m.type === "assistant").map(m => ({
         type: m.type,
-        text: m.text || messageText(m),
+        text: cleanAnswer(m.text || messageText(m)),
         created: m.time?.created || Date.now(),
         files: (m.content || []).filter(p => p.type === "file").map(p => p.name || "مرفق"),
       }));
@@ -810,7 +892,7 @@ function handleEvent(ev) {
   if (sid !== serverSid() || !state.stream) return;
   if (ev.type === "session.text.delta") {
     state.stream.text += ev.data.delta || "";
-    renderMessages();
+    renderStreamDelta();
   } else if (ev.type === "session.idle") finishStream(sid);
 }
 
@@ -941,6 +1023,7 @@ async function init() {
     connectEvents();
     updateSend();
     await Promise.all([refreshInfo(), loadModels(), loadSessions()]);
+    persistChats();
   } catch (err) {
     setStatus("تعذّر الاتصال", "off");
     toast(err.message, "err");
