@@ -389,19 +389,66 @@ function loadSavedChats() {
   let raw = [];
   try { raw = JSON.parse(localStorage.getItem("bh2-chats") || "[]"); } catch { return []; }
   if (!Array.isArray(raw)) return [];
-  return raw.slice(0, 40).map(c => {
-    const msgs = Array.isArray(c.messages) ? c.messages.slice(-60).map(m => {
+  return raw.map(c => {
+    const msgs = Array.isArray(c.messages) ? c.messages.map(m => {
       const img = String(m.image || "");
       return {
         type: m.type,
-        text: String(m.text || "").slice(0, 8000),
-        image: img.startsWith("data:") && img.length <= 60000 ? img : null,
-        files: (m.files || []).map(f => String(typeof f === "string" ? f : f.name || "").slice(0, 120)),
+        text: String(m.text || ""),
+        image: img.startsWith("data:") ? img : null,
+        files: (m.files || []).map(f => String(typeof f === "string" ? f : f.name || "")),
         created: m.created || Date.now(),
       };
     }) : [];
     return { ...c, messages: msgs };
   });
+}
+// نسخة كاملة وآمنة من السجل داخل الجهاز، بدون حد للعدد أو طول الرسائل أو حجم الصور.
+const CHAT_DB = "bilhub-chat-db";
+const CHAT_STORE = "chats";
+let chatDbPromise = null;
+function openChatDb() {
+  if (chatDbPromise) return chatDbPromise;
+  chatDbPromise = new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error("no indexedDB")); return; }
+    const timer = setTimeout(() => reject(new Error("idb timeout")), 2500);
+    const req = indexedDB.open(CHAT_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(CHAT_STORE)) db.createObjectStore(CHAT_STORE, { keyPath: "id" });
+    };
+    req.onsuccess = () => {
+      clearTimeout(timer);
+      const db = req.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+    req.onerror = () => { clearTimeout(timer); reject(req.error); };
+    req.onblocked = () => { /* ننتظر قليلًا ثم نكمل من localStorage */ };
+  }).catch(e => { chatDbPromise = null; throw e; });
+  return chatDbPromise;
+}
+async function idbReadChats() {
+  try {
+    const db = await openChatDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(CHAT_STORE, "readonly");
+      const req = tx.objectStore(CHAT_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) { return []; }
+}
+function idbWriteChats(chats) {
+  openChatDb().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(CHAT_STORE, "readwrite");
+    const store = tx.objectStore(CHAT_STORE);
+    store.clear();
+    for (const c of chats) store.put(c);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  })).catch(() => {});
 }
 const saved = {
   chats: loadSavedChats(),
@@ -625,14 +672,13 @@ function messageText(m) {
 function collectMessages() {
   return state.messages
     .filter(m => m.type === "user" || m.type === "assistant")
-    .slice(-60)
     .map(m => {
       const img = String(m.image || "");
       return {
         type: m.type,
         text: m.text || "",
-        image: img.startsWith("data:") && img.length <= 60000 ? img : null,
-        files: (m.files || []).map(f => String(typeof f === "string" ? f : f.name || "").slice(0, 120)),
+        image: img.startsWith("data:") ? img : null,
+        files: (m.files || []).map(f => String(typeof f === "string" ? f : f.name || "")),
         created: m.created || Date.now(),
       };
     });
@@ -649,12 +695,13 @@ function saveChatMessages(chatId = state.sessionId) {
   return chat;
 }
 function persistChats() {
-  localStorage.setItem("bh2-chats", JSON.stringify(state.chats.slice(0, 40)));
+  try { localStorage.setItem("bh2-chats", JSON.stringify(state.chats)); } catch (e) { /* السجل الكامل محفوظ في IndexedDB */ }
+  idbWriteChats(state.chats);
 }
 function saveState() {
   saveChatMessages();
   persistChats();
-  localStorage.setItem("bh2-active", state.sessionId || "");
+  try { localStorage.setItem("bh2-active", state.sessionId || ""); } catch (e) {}
 }
 function setStatus(text, cls = "") { $("#dot").className = "dot " + cls; $("#statusText").textContent = text; }
 function updateSend() {
@@ -740,7 +787,7 @@ function renderStreamDelta() {
   });
 }
 function renderHistory() {
-  const list = state.chats.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 80);
+  const list = state.chats.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
   $("#historyList").innerHTML = list.map(c => {
     const title = c.title || "محادثة جديدة";
     return `<div class="hist-item ${c.id === state.sessionId ? "active" : ""}" data-id="${esc(c.id)}" title="${esc(title)}">${esc(title)}</div>`;
@@ -800,6 +847,19 @@ async function ensureServerSession() {
   return sid;
 }
 async function loadSessions() {
+  const full = await idbReadChats();
+  if (full.length) {
+    const byId = new Map();
+    for (const c of state.chats) byId.set(c.id, c);
+    for (const c of full) {
+      const old = byId.get(c.id);
+      if (!old || (c.updated || 0) >= (old.updated || 0)) byId.set(c.id, c);
+    }
+    state.chats = [...byId.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+    persistChats();
+  } else if (state.chats.length) {
+    idbWriteChats(state.chats);
+  }
   if (!state.chats.length) { createSession(true); return; }
   if (!chatById(state.sessionId)) {
     state.sessionId = state.chats[0].id;
