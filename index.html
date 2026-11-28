@@ -1496,7 +1496,7 @@ function bindUI() {
     persistChats();
     state.sessionId = target;
     state.appliedModel = null;
-    localStorage.setItem("bh2-active", target);
+    try { localStorage.setItem("bh2-active", target); } catch (e) {}
     loadMessages();
     renderHistory();
     closeRail();
