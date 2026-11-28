@@ -90,6 +90,13 @@
     -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
     padding: 26px 22px 10px; scroll-behavior: smooth;
   }
+  .jump-btn {
+    position: absolute; inset-inline-end: 26px; bottom: 132px; width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--surface); color: var(--accent); box-shadow: var(--soft-shadow);
+    display: grid; place-items: center; font-size: 16px; z-index: 6; opacity: 0; pointer-events: none; transform: translateY(6px);
+    transition: opacity .18s, transform .18s;
+  }
+  .jump-btn.show { opacity: 1; pointer-events: auto; transform: none; }
   .thread-inner { max-width: 840px; margin: auto; min-height: 100%; display: flex; flex-direction: column; }
   .welcome {
     margin: auto; text-align: center; padding: 38px 24px; background: rgba(255,255,255,.72);
@@ -122,10 +129,16 @@
   }
   .msg.assistant { align-self: stretch; max-width: 100%; }
   .msg.assistant .answer {
-    font-size: 14.5px; word-break: break-word; background: rgba(255,255,255,.92);
+    position: relative; font-size: 14.5px; word-break: break-word; background: rgba(255,255,255,.92);
     border: 1px solid var(--line); border-radius: 18px 18px 18px 6px;
     padding: 14px 18px; box-shadow: 0 8px 26px rgba(20,30,60,.055); color: #273044;
   }
+  .answer-copy {
+    position: absolute; inset-block-start: 8px; inset-inline-end: 8px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--muted); border-radius: 8px; padding: 3px 7px; font-size: 11px;
+    opacity: 0; transition: opacity .15s; cursor: pointer;
+  }
+  .msg.assistant:hover .answer-copy, .answer-copy:focus-visible { opacity: 1; }
   .answer p { margin: 0 0 10px; }
   .answer code:not(pre code) {
     background: #eef1f7; border-radius: 6px; padding: 2px 6px; font-family: Consolas, monospace; font-size: 12.5px;
@@ -229,6 +242,8 @@
     .head b { font-size: 15px; }
     .head .sub { display: none; }
     .thread { padding: 12px 10px 4px; }
+    .jump-btn { inset-inline-end: 14px; bottom: 128px; }
+    .answer-copy { display: none; }
     .composer-area { padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
     .composer { border-radius: 20px; padding: 8px; }
     .input-row { gap: 4px; }
@@ -308,15 +323,16 @@
           <h2>أهلاً بك</h2>
           <p>اسأل أي شيء، ارفق ملفًا أو صورة، أو اطلب إنشاء تطبيق وسأنفّذه مباشرة.</p>
           <div class="suggest">
-            <button>لخّص لي ملفًا أو نصًا</button>
-            <button>أنشئ تطبيق ويب بسيط</button>
-            <button>اشرح لي فكرة باختصار</button>
-            <button>حلّل هذه الصورة</button>
+            <button>📄 لخّص لي ملفًا أو نصًا</button>
+            <button>✨ أنشئ تطبيق ويب بسيط</button>
+            <button>💡 اشرح لي فكرة باختصار</button>
+            <button>🖼 حلّل هذه الصورة</button>
           </div>
         </div>
         <div id="messages"></div>
       </div>
     </section>
+    <button class="jump-btn" id="jumpBtn" title="العودة للأسفل" aria-label="العودة للأسفل">↓</button>
 
     <div class="composer-area">
       <div class="composer">
@@ -396,6 +412,7 @@ const state = {
   appliedModel: null, restoreModel: null, recognition: null,
   eventConnected: false, eventRetries: 0,
   prefetch: new Map(), prefetchAbort: null, prefetchTimer: null, prefetching: "",
+  answerCache: new Map(), currentPrompt: "",
 };
 let streamFrame = 0;
 function scrollToBottom() {
@@ -665,7 +682,7 @@ function renderMessages() {
     }
     if (m.type !== "assistant") return "";
     const img = m.image ? `<img class="gen-image" src="${esc(m.image)}" alt="صورة مولّدة">` : "";
-    return `<div class="msg assistant"><div class="answer">${renderRich(m.text || "")}${img}</div></div>`;
+    return `<div class="msg assistant"><div class="answer">${renderRich(m.text || "")}${img}<button class="answer-copy" data-copy-answer title="نسخ الرد">⧉ نسخ</button></div></div>`;
   });
   if (state.stream) {
     const img = state.stream.image ? `<img class="gen-image" src="${esc(state.stream.image)}" alt="صورة مولّدة">` : "";
@@ -673,6 +690,16 @@ function renderMessages() {
   }
   box.innerHTML = parts.join("");
   $("#welcome").style.display = state.messages.length || state.stream ? "none" : "";
+  scrollToBottom();
+}
+function appendUserMessage(msg) {
+  const box = $("#messages");
+  const chips = (msg.files || []).map(f => `<span class="file-chip">📎 ${esc(f)}</span>`).join("");
+  const el = document.createElement("div");
+  el.className = "msg user";
+  el.innerHTML = `<div class="bubble">${esc(msg.text || "")}</div>${chips ? `<div class="msg-files">${chips}</div>` : ""}`;
+  box.appendChild(el);
+  $("#welcome").style.display = "none";
   scrollToBottom();
 }
 function renderStreamDelta() {
@@ -837,6 +864,7 @@ async function cancelCurrent() {
   if (sid) await api(`/api/session/${encodeURIComponent(sid)}/interrupt`, { method: "POST" }).catch(() => {});
   state.stream = null;
   state.busy = false;
+  state.currentPrompt = "";
   releaseLock();
   restoreChatModel();
   updateSend();
@@ -845,7 +873,15 @@ async function cancelCurrent() {
 }
 
 const PREFETCH_LIMIT = 14;
+const ANSWER_LIMIT = 40;
 function prefetchKey(text) { return String(text || "").replace(/\s+/g, " ").trim().toLowerCase(); }
+function cacheAnswer(text, answer) {
+  const key = prefetchKey(text);
+  const value = String(answer || "").trim().slice(0, 8000);
+  if (!key || !value) return;
+  state.answerCache.set(key, { text: value, time: Date.now() });
+  if (state.answerCache.size > ANSWER_LIMIT) state.answerCache.delete(state.answerCache.keys().next().value);
+}
 function sentencesOf(text) {
   return String(text || "").split(/[.!?؟\n]+/)
     .map(s => s.trim()).filter(s => s.length >= 12 && s.length <= 400);
@@ -864,6 +900,9 @@ function cachePrefetch(text, answer) {
   if (state.prefetch.size > PREFETCH_LIMIT) state.prefetch.delete(state.prefetch.keys().next().value);
 }
 function cachedAnswer(text) {
+  const key = prefetchKey(text);
+  const exact = state.answerCache.get(key);
+  if (exact && Date.now() - exact.time < 10 * 60 * 1000) return exact.text;
   const parts = sentencesOf(text);
   if (!parts.length) return null;
   const now = Date.now(), answers = [];
@@ -893,39 +932,46 @@ async function runPrefetch(text) {
   state.prefetching = key;
   const ctrl = new AbortController();
   state.prefetchAbort = ctrl;
+  const system = systemFor(text, IDENTITY + " أجب إجابة قصيرة مباشرة، بلا مقدمات.");
   let answer = "";
   try {
-    const res = await fetch(FREE_TEXT_URL, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        stream: true, model: FREE_MODEL,
-        messages: [
-          { role: "system", content: systemFor(text, IDENTITY + " أجب إجابة قصيرة مباشرة، بلا مقدمات.") },
-          { role: "user", content: text },
-        ],
-      }),
-      signal: ctrl.signal,
-    });
-    if (!res.ok || !res.body) throw new Error("prefetch unavailable");
-    const reader = res.body.getReader(), decoder = new TextDecoder();
-    let buffer = "";
-    while (answer.length < 1400) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      let idx;
-      while ((idx = buffer.indexOf("\n\n")) >= 0) {
-        const raw = buffer.slice(0, idx); buffer = buffer.slice(idx + 2);
-        const line = raw.split("\n").find(l => l.startsWith("data: "));
-        if (!line || line.slice(6).trim() === "[DONE]") continue;
-        let chunk;
-        try { chunk = JSON.parse(line.slice(6)); } catch { continue; }
-        answer += chunk?.choices?.[0]?.delta?.content || "";
+    const model = fastChatModel();
+    const body = { prompt: `${system}\n\n${text}` };
+    if (model) body.model = { id: model.id, providerID: model.providerID || "opencode" };
+    const res = await api("/api/experimental/generate/text", { method: "POST", body: JSON.stringify(body), signal: ctrl.signal });
+    answer = String(res.data?.text || "").trim();
+  } catch (e) { answer = ""; }
+  if (!answer && !ctrl.signal.aborted) {
+    try {
+      const res = await fetch(FREE_TEXT_URL, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          stream: true, model: FREE_MODEL,
+          messages: [{ role: "system", content: system }, { role: "user", content: text }],
+        }),
+        signal: ctrl.signal,
+      });
+      if (!res.ok || !res.body) throw new Error("unavailable");
+      const reader = res.body.getReader(), decoder = new TextDecoder();
+      let buffer = "";
+      while (answer.length < 1400) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buffer.indexOf("\n\n")) >= 0) {
+          const raw = buffer.slice(0, idx); buffer = buffer.slice(idx + 2);
+          const line = raw.split("\n").find(l => l.startsWith("data: "));
+          if (!line || line.slice(6).trim() === "[DONE]") continue;
+          let chunk;
+          try { chunk = JSON.parse(line.slice(6)); } catch { continue; }
+          answer += chunk?.choices?.[0]?.delta?.content || "";
+        }
       }
-    }
-    await reader.cancel().catch(() => {});
-    cachePrefetch(text, answer);
-  } catch (e) { /* التحليل في الخلفية اختياري، لا يعرض للمستخدم */ }
+      await reader.cancel().catch(() => {});
+    } catch (e) { /* التحليل في الخلفية اختياري، لا يعرض للمستخدم */ }
+  }
+  cachePrefetch(text, answer);
   if (state.prefetchAbort === ctrl) state.prefetchAbort = null;
   if (state.prefetching === key) state.prefetching = "";
 }
@@ -1004,24 +1050,28 @@ async function runFreeText(text, chat, system = IDENTITY) {
       return false;
     }
     state.freeAbort = null;
+    if (state.stream?.text?.trim()) cacheAnswer(text, state.stream.text);
     return Boolean(state.stream?.text?.trim());
   }
   state.freeAbort = null;
   return false;
 }
 
-async function runOpenCodeText(text, model, chat) {
+async function runOpenCodeText(text, model, chat, system = IDENTITY) {
+  const simple = String(text).length < 120 && !wantsFile(text) && !needsExecution(text) && !needsTools(text);
+  const keep = simple ? 4 : 5;
+  const maxChars = simple ? 420 : 550;
   const arabic = detectLang(text) === "ar";
   const userLabel = arabic ? "المستخدم" : "User";
   const botLabel = arabic ? "المساعد" : "Assistant";
   const prior = (chat?.messages || [])
     .filter(m => m.type === "user" || m.type === "assistant")
-    .slice(-6)
-    .map(m => `${m.type === "user" ? userLabel : botLabel}: ${m.text || ""}`)
+    .slice(-keep)
+    .map(m => `${m.type === "user" ? userLabel : botLabel}: ${String(m.text || "").slice(0, maxChars)}`)
     .join("\n");
   const heading = arabic ? "سياق المحادثة" : "Conversation context";
   const request = arabic ? "طلب المستخدم" : "User request";
-  const prompt = `${systemFor(text)}\n\n${prior ? `${heading}:\n${prior}\n\n` : ""}${request}:\n${text}\n\n${langDirective(text)}`;
+  const prompt = `${systemFor(text, system)}\n\n${prior ? `${heading}:\n${prior}\n\n` : ""}${request}:\n${text}`;
   const body = { prompt };
   if (model) body.model = { id: model.id, providerID: model.providerID || "opencode" };
   let res;
@@ -1032,14 +1082,15 @@ async function runOpenCodeText(text, model, chat) {
   }
   const answer = (res.data?.text || "").trim();
   if (!answer) return false;
+  cacheAnswer(text, answer);
   if (state.stream) state.stream.text = answer;
   return true;
 }
 
 async function runStateless(text, model, chat, system = IDENTITY) {
-  if (await runFreeText(text, chat, system)) return true;
+  if (await runOpenCodeText(text, model, chat, system)) return true;
   if (!state.busy) return false;
-  return runOpenCodeText(text, model, chat);
+  return runFreeText(text, chat, system);
 }
 
 async function sendPrompt(text, files = null) {
@@ -1056,9 +1107,10 @@ async function sendPrompt(text, files = null) {
   state.attachments = [];
   state.stream = null;
   state.busy = true;
+  state.currentPrompt = text;
   updateSend();
   renderAttachments();
-  renderMessages();
+  appendUserMessage(userMsg);
   $("#input").value = "";
   $("#input").style.height = "";
   updateSend();
@@ -1073,6 +1125,7 @@ async function sendPrompt(text, files = null) {
   try {
     const quick = atts.length === 0 && !wantsImage(text) ? quickAnswer(text) : null;
     if (quick) {
+      cacheAnswer(text, quick);
       state.stream = { text: quick, image: null };
       await finishStream(null);
       return;
@@ -1083,7 +1136,7 @@ async function sendPrompt(text, files = null) {
       await finishStream(null);
       return;
     }
-    if (pick.kind === "image") { await runImageGeneration(text, pick.model); releaseLock(); return; }
+    if (pick.kind === "image") { await runImageGeneration(text, pick.model); state.currentPrompt = ""; releaseLock(); return; }
     const fileMode = atts.length === 0 && wantsFile(text) && !needsExecution(text);
     const stateless = atts.length === 0 && !wantsImage(text) && (fileMode || !needsTools(text));
     if (stateless) {
@@ -1113,6 +1166,7 @@ async function sendPrompt(text, files = null) {
     if (i >= 0) state.messages.splice(i, 1);
     state.stream = null;
     state.busy = false;
+    state.currentPrompt = "";
     releaseLock();
     restoreChatModel();
     updateSend();
@@ -1160,6 +1214,11 @@ async function finishStream(sid = serverSid()) {
       chat.updated = Date.now();
       if (chat.id === state.sessionId) state.messages = chat.messages.map(m => ({ ...m }));
     }
+  }
+  if (state.currentPrompt) {
+    const lastAssistant = state.messages.slice().reverse().find(m => m.type === "assistant");
+    if (lastAssistant?.text) cacheAnswer(state.currentPrompt, lastAssistant.text);
+    state.currentPrompt = "";
   }
   saveState();
   renderMessages();
@@ -1291,6 +1350,10 @@ function bindUI() {
   input.addEventListener("input", () => { growInput(); updateSend(); schedulePrefetch(input.value); });
   window.addEventListener("resize", growInput, { passive: true });
   input.addEventListener("focus", () => setTimeout(scrollToBottom, 120));
+  const thread = $("#thread"), jump = $("#jumpBtn");
+  const updateJump = () => jump.classList.toggle("show", thread.scrollHeight - thread.scrollTop - thread.clientHeight > 240);
+  thread.addEventListener("scroll", updateJump, { passive: true });
+  jump.onclick = () => { scrollToBottom(); updateJump(); };
   $("#railBackdrop").onclick = closeRail;
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeRail(); });
   $("#input").addEventListener("keydown", e => {
@@ -1339,7 +1402,12 @@ function bindUI() {
   $("#messages").addEventListener("click", e => {
     const dl = e.target.closest("[data-download]");
     const cp = e.target.closest("[data-copy-code]");
-    if (dl) {
+    const ca = e.target.closest("[data-copy-answer]");
+    if (ca) {
+      const answerEl = ca.closest(".answer");
+      const text = answerEl ? answerEl.innerText.replace(/⧉ نسخ\s*$/, "") : "";
+      navigator.clipboard.writeText(text).then(() => toast("تم نسخ الرد", "ok"));
+    } else if (dl) {
       const card = dl.closest(".file-card, .code-card");
       downloadFile(dl.dataset.download, card.querySelector("code").textContent);
     } else if (cp) {
@@ -1368,10 +1436,11 @@ async function init() {
     return;
   }
   try {
-    setTimeout(() => { if (!state.eventConnected && !state.eventAbort) connectEvents(); }, 900);
-    updateSend();
-    await Promise.all([refreshInfo(), loadModels(), loadSessions()]);
+    await loadSessions();
     persistChats();
+    updateSend();
+    setTimeout(() => { if (!state.eventConnected && !state.eventAbort) connectEvents(); }, 900);
+    setTimeout(() => { refreshInfo().catch(() => {}); loadModels().catch(() => {}); }, 140);
   } catch (err) {
     setStatus("تعذّر الاتصال", "off");
     toast(err.message, "err");
