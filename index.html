@@ -1259,8 +1259,7 @@ async function sendPrompt(text, files = null) {
     api(`/api/experimental/session/${encodeURIComponent(sid)}/wait`, { method: "POST" })
       .then(() => finishStream(sid)).catch(() => {});
   } catch (err) {
-    const i = state.messages.indexOf(userMsg);
-    if (i >= 0) state.messages.splice(i, 1);
+    // لا نحذف الرسالة حتى لو فشل الإرسال؛ السجل الكامل يبقى على الجهاز.
     state.stream = null;
     state.busy = false;
     state.currentPrompt = "";
