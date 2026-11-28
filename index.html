@@ -353,10 +353,11 @@
   .chess-status.opp { background: #fff3e6; color: #a34e08; }
   .chess-status.bad { background: #fff0f0; color: #b42318; }
   .chess-status.done { background: #e9f8ef; color: #14663a; }
-  /* Chess board theme: cream #f9efe7 / blue #4f8cac, navy #313885 and coral #ffadb2 pieces. */
+  /* Chess board theme: cream #f9efe7 / blue #4f8cac, navy #313885 and coral #ffadb2 pieces. Files always run a to h from left to right. */
   .chess-board {
     width: 100%; max-width: 480px; margin: 0 auto; aspect-ratio: 1;
     display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+    direction: ltr; unicode-bidi: isolate;
     border-radius: 4px; overflow: hidden; box-shadow: 0 10px 26px rgba(15,23,42,.16);
     user-select: none; touch-action: manipulation;
   }
@@ -2263,8 +2264,8 @@ function renderChessPhase() {
   }
   if (c.wrong && !c.result) { status = chessT(c.wrong); statusCls = "bad"; }
   if (!c.result && p && chessInCheck(c.pos, c.userColor)) status += " · " + chessT("check");
-  const ranks = c.userColor === "w" ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
-  const files = c.userColor === "w" ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
+  const ranks = [0,1,2,3,4,5,6,7];
+  const files = [0,1,2,3,4,5,6,7];
   const opp = chessOpp(c.userColor), targets = new Set();
   if (c.awaitingOpp && c.sel != null) for (const m of chessLegal(c.pos, opp)) if (m.from === c.sel) targets.add(m.to);
   const cells = [];
