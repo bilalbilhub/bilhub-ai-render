@@ -1713,23 +1713,23 @@ const CHESS_TEXT = {
   he: { title:"מצב שחמט", intro:"אני לא יכול להשיב על שום דבר בנוגע לשחמט, אבל אפשר להיכנס למצב משחק אוטומטי.", enter:"כניסה למצב משחק", close:"סגירה", choose:"בחר צבע", white:"לבן", black:"שחור", back:"חזור", undo:"ביטול", play:"שחק את זה", onSite:"בצע את המהלך באתר השחמט החיצוני", ask:"מה השחקן היריב שיחק?", first:"הזן את המהלך הראשון של היריב", hint:"לדוגמה: e7e5 או Nf6", send:"שליחת מהלך", opponent:"היריב שיחק: {move}", wrong:"המהלך אינו חוקי, נסה שוב", win:"ניצחת!", lose:"הפסדת", draw:"תיקו", check:"שח" },
 };
 const CHESS_MOVE_TEXT = {
-  ar: { moveUser:"انقل قطعتك من {from} إلى {to}", moveOpp:"انقل قطعة الخصم من {from} إلى {to}", doneBtn:"تم التنفيذ", recordOpp:"نفّذ حركة الخصم", pickOpp:"اختر قطعة الخصم", pickDest:"اختر المكان الذي حركه الخصم", illegalOpp:"هذه الحركة غير قانونية للخصم" },
-  en: { moveUser:"Move your piece from {from} to {to}", moveOpp:"Move the opponent's piece from {from} to {to}", doneBtn:"Done", recordOpp:"Execute the opponent's move", pickOpp:"Choose the opponent's piece", pickDest:"Choose where the opponent moved it", illegalOpp:"That is not a legal move for the opponent" },
-  fr: { moveUser:"Déplacez votre pièce de {from} vers {to}", moveOpp:"Déplacez la pièce de l'adversaire de {from} vers {to}", doneBtn:"Terminé", recordOpp:"Exécutez le coup de l'adversaire", pickOpp:"Choisissez la pièce de l'adversaire", pickDest:"Choisissez la case où l'adversaire l'a déplacée", illegalOpp:"Ce coup n'est pas légal pour l'adversaire" },
-  es: { moveUser:"Mueve tu pieza de {from} a {to}", moveOpp:"Mueve la pieza del rival de {from} a {to}", doneBtn:"Listo", recordOpp:"Ejecuta el movimiento del rival", pickOpp:"Elige la pieza del rival", pickDest:"Elige dónde la movió el rival", illegalOpp:"Ese movimiento no es legal para el rival" },
-  de: { moveUser:"Ziehe deine Figur von {from} nach {to}", moveOpp:"Ziehe die Figur des Gegners von {from} nach {to}", doneBtn:"Fertig", recordOpp:"Führe den Zug des Gegners aus", pickOpp:"Wähle die Figur des Gegners", pickDest:"Wähle das Feld, auf das der Gegner sie gezogen hat", illegalOpp:"Dieser Zug ist für den Gegner nicht erlaubt" },
-  ru: { moveUser:"Перемести свою фигуру с {from} на {to}", moveOpp:"Перемести фигуру соперника с {from} на {to}", doneBtn:"Готово", recordOpp:"Выполни ход соперника", pickOpp:"Выбери фигуру соперника", pickDest:"Выбери поле, куда её переставил соперник", illegalOpp:"Этот ход недоступен сопернику" },
-  tr: { moveUser:"Taşını {from} karesinden {to} karesine taşı", moveOpp:"Rakibin taşını {from} karesinden {to} karesine taşı", doneBtn:"Tamam", recordOpp:"Rakibin hamlesini uygula", pickOpp:"Rakibin taşını seç", pickDest:"Rakibin taşı nereye taşıdıysa orayı seç", illegalOpp:"Bu hamle rakip için geçerli değil" },
-  fa: { moveUser:"مهره خودت را از {from} به {to} حرکت بده", moveOpp:"مهره حریف را از {from} به {to} حرکت بده", doneBtn:"انجام شد", recordOpp:"حرکت حریف را اجرا کن", pickOpp:"مهره حریف را انتخاب کن", pickDest:"جایی که حریف مهره را برده انتخاب کن", illegalOpp:"این حرکت برای حریف مجاز نیست" },
-  ur: { moveUser:"اپنی مہرہ {from} سے {to} تک لے جائیں", moveOpp:"مخالف کی مہرہ {from} سے {to} تک لے جائیں", doneBtn:"ہو گیا", recordOpp:"مخالف کی چل ادا کریں", pickOpp:"مخالف کی مہرہ منتخب کریں", pickDest:"جہاں مخالف نے مہرہ لے گیا وہ جگہ منتخب کریں", illegalOpp:"یہ چل مخالف کے لیے درست نہیں" },
-  hi: { moveUser:"अपना टुकड़ा {from} से {to} तक ले जाएँ", moveOpp:"प्रतिद्वंद्वी का टुकड़ा {from} से {to} तक ले जाएँ", doneBtn:"हो गया", recordOpp:"प्रतिद्वंद्वी की चल निष्पादित करें", pickOpp:"प्रतिद्वंद्वी का टुकड़ा चुनें", pickDest:"वह स्थान चुनें जहाँ प्रतिद्वंद्वी ने टुकड़ा ले गया", illegalOpp:"यह चल प्रतिद्वंद्वी के लिए मान्य नहीं है" },
-  zh: { moveUser:"把你的棋子从 {from} 移到 {to}", moveOpp:"把对手的棋子从 {from} 移到 {to}", doneBtn:"完成", recordOpp:"执行对手的走法", pickOpp:"选择对手的棋子", pickDest:"选择对手移动到的位置", illegalOpp:"这不是对手的合法走法" },
-  ja: { moveUser:"あなたの駒を {from} から {to} へ動かしてください", moveOpp:"相手の駒を {from} から {to} へ動かしてください", doneBtn:"完了", recordOpp:"相手の手を実行してください", pickOpp:"相手の駒を選んでください", pickDest:"相手が動かした先のマスを選んでください", illegalOpp:"その手は相手には無効です" },
-  ko: { moveUser:"당신의 말을 {from}에서 {to}로 옮기세요", moveOpp:"상대의 말을 {from}에서 {to}로 옮기세요", doneBtn:"완료", recordOpp:"상대의 수를 실행하세요", pickOpp:"상대의 말을 선택하세요", pickDest:"상대가 옮긴 칸을 선택하세요", illegalOpp:"그 수는 상대에게 가능하지 않습니다" },
-  it: { moveUser:"Sposta il tuo pezzo da {from} a {to}", moveOpp:"Sposta il pezzo dell'avversario da {from} a {to}", doneBtn:"Fatto", recordOpp:"Esegui la mossa dell'avversario", pickOpp:"Scegli il pezzo dell'avversario", pickDest:"Scegli dove l'avversario lo ha spostato", illegalOpp:"Questa mossa non è valida per l'avversario" },
-  pt: { moveUser:"Mova sua peça de {from} para {to}", moveOpp:"Mova a peça do adversário de {from} para {to}", doneBtn:"Pronto", recordOpp:"Execute o movimento do adversário", pickOpp:"Escolha a peça do adversário", pickDest:"Escolha onde o adversário a moveu", illegalOpp:"Esse movimento não é válido para o adversário" },
-  nl: { moveUser:"Verplaats je stuk van {from} naar {to}", moveOpp:"Verplaats het stuk van de tegenstander van {from} naar {to}", doneBtn:"Klaar", recordOpp:"Voer de zet van de tegenstander uit", pickOpp:"Kies het stuk van de tegenstander", pickDest:"Kies het vak waar de tegenstander het naartoe speelde", illegalOpp:"Die zet is niet toegestaan voor de tegenstander" },
-  he: { moveUser:"הזז את הכלי שלך מ-{from} ל-{to}", moveOpp:"הזז את הכלי של היריב מ-{from} ל-{to}", doneBtn:"בוצע", recordOpp:"בצע את המהלך של היריב", pickOpp:"בחר את הכלי של היריב", pickDest:"בחר את המשבצת אליה היריב הזיז אותו", illegalOpp:"המהלך אינו חוקי עבור היריב" },
+  ar: { moveUser:"انقل قطعتك من {from} إلى {to}", moveOpp:"انقل قطعة الخصم من {from} إلى {to}", doneBtn:"تم التنفيذ", recordOpp:"نفّذ حركة الخصم", pickOpp:"اختر قطعة الخصم", pickDest:"اختر المكان الذي حركه الخصم", illegalOpp:"هذه الحركة غير قانونية للخصم", thinking:"BILHUB-AI يخطّط للحركة…" },
+  en: { moveUser:"Move your piece from {from} to {to}", moveOpp:"Move the opponent's piece from {from} to {to}", doneBtn:"Done", recordOpp:"Execute the opponent's move", pickOpp:"Choose the opponent's piece", pickDest:"Choose where the opponent moved it", illegalOpp:"That is not a legal move for the opponent", thinking:"BILHUB-AI is planning the move…" },
+  fr: { moveUser:"Déplacez votre pièce de {from} vers {to}", moveOpp:"Déplacez la pièce de l'adversaire de {from} vers {to}", doneBtn:"Terminé", recordOpp:"Exécutez le coup de l'adversaire", pickOpp:"Choisissez la pièce de l'adversaire", pickDest:"Choisissez la case où l'adversaire l'a déplacée", illegalOpp:"Ce coup n'est pas légal pour l'adversaire", thinking:"BILHUB-AI prépare le coup…" },
+  es: { moveUser:"Mueve tu pieza de {from} a {to}", moveOpp:"Mueve la pieza del rival de {from} a {to}", doneBtn:"Listo", recordOpp:"Ejecuta el movimiento del rival", pickOpp:"Elige la pieza del rival", pickDest:"Elige dónde la movió el rival", illegalOpp:"Ese movimiento no es legal para el rival", thinking:"BILHUB-AI está planeando…" },
+  de: { moveUser:"Ziehe deine Figur von {from} nach {to}", moveOpp:"Ziehe die Figur des Gegners von {from} nach {to}", doneBtn:"Fertig", recordOpp:"Führe den Zug des Gegners aus", pickOpp:"Wähle die Figur des Gegners", pickDest:"Wähle das Feld, auf das der Gegner sie gezogen hat", illegalOpp:"Dieser Zug ist für den Gegner nicht erlaubt", thinking:"BILHUB-AI plant den Zug…" },
+  ru: { moveUser:"Перемести свою фигуру с {from} на {to}", moveOpp:"Перемести фигуру соперника с {from} на {to}", doneBtn:"Готово", recordOpp:"Выполни ход соперника", pickOpp:"Выбери фигуру соперника", pickDest:"Выбери поле, куда её переставил соперник", illegalOpp:"Этот ход недоступен сопернику", thinking:"BILHUB-AI планирует ход…" },
+  tr: { moveUser:"Taşını {from} karesinden {to} karesine taşı", moveOpp:"Rakibin taşını {from} karesinden {to} karesine taşı", doneBtn:"Tamam", recordOpp:"Rakibin hamlesini uygula", pickOpp:"Rakibin taşını seç", pickDest:"Rakibin taşı nereye taşıdıysa orayı seç", illegalOpp:"Bu hamle rakip için geçerli değil", thinking:"BILHUB-AI hamleyi planlıyor…" },
+  fa: { moveUser:"مهره خودت را از {from} به {to} حرکت بده", moveOpp:"مهره حریف را از {from} به {to} حرکت بده", doneBtn:"انجام شد", recordOpp:"حرکت حریف را اجرا کن", pickOpp:"مهره حریف را انتخاب کن", pickDest:"جایی که حریف مهره را برده انتخاب کن", illegalOpp:"این حرکت برای حریف مجاز نیست", thinking:"BILHUB-AI در حال برنامه\u200cریزی حرکت است…" },
+  ur: { moveUser:"اپنی مہرہ {from} سے {to} تک لے جائیں", moveOpp:"مخالف کی مہرہ {from} سے {to} تک لے جائیں", doneBtn:"ہو گیا", recordOpp:"مخالف کی چل ادا کریں", pickOpp:"مخالف کی مہرہ منتخب کریں", pickDest:"جہاں مخالف نے مہرہ لے گیا وہ جگہ منتخب کریں", illegalOpp:"یہ چل مخالف کے لیے درست نہیں", thinking:"BILHUB-AI چل کی منصوبہ بندی کر رہا ہے…" },
+  hi: { moveUser:"अपना टुकड़ा {from} से {to} तक ले जाएँ", moveOpp:"प्रतिद्वंद्वी का टुकड़ा {from} से {to} तक ले जाएँ", doneBtn:"हो गया", recordOpp:"प्रतिद्वंद्वी की चल निष्पादित करें", pickOpp:"प्रतिद्वंद्वी का टुकड़ा चुनें", pickDest:"वह स्थान चुनें जहाँ प्रतिद्वंद्वी ने टुकड़ा ले गया", illegalOpp:"यह चल प्रतिद्वंद्वी के लिए मान्य नहीं है", thinking:"BILHUB-AI चाल की योजना बना रहा है…" },
+  zh: { moveUser:"把你的棋子从 {from} 移到 {to}", moveOpp:"把对手的棋子从 {from} 移到 {to}", doneBtn:"完成", recordOpp:"执行对手的走法", pickOpp:"选择对手的棋子", pickDest:"选择对手移动到的位置", illegalOpp:"这不是对手的合法走法", thinking:"BILHUB-AI 正在规划走法…" },
+  ja: { moveUser:"あなたの駒を {from} から {to} へ動かしてください", moveOpp:"相手の駒を {from} から {to} へ動かしてください", doneBtn:"完了", recordOpp:"相手の手を実行してください", pickOpp:"相手の駒を選んでください", pickDest:"相手が動かした先のマスを選んでください", illegalOpp:"その手は相手には無効です", thinking:"BILHUB-AI が手を考えています…" },
+  ko: { moveUser:"당신의 말을 {from}에서 {to}로 옮기세요", moveOpp:"상대의 말을 {from}에서 {to}로 옮기세요", doneBtn:"완료", recordOpp:"상대의 수를 실행하세요", pickOpp:"상대의 말을 선택하세요", pickDest:"상대가 옮긴 칸을 선택하세요", illegalOpp:"그 수는 상대에게 가능하지 않습니다", thinking:"BILHUB-AI가 수를 계획하는 중…" },
+  it: { moveUser:"Sposta il tuo pezzo da {from} a {to}", moveOpp:"Sposta il pezzo dell'avversario da {from} a {to}", doneBtn:"Fatto", recordOpp:"Esegui la mossa dell'avversario", pickOpp:"Scegli il pezzo dell'avversario", pickDest:"Scegli dove l'avversario lo ha spostato", illegalOpp:"Questa mossa non è valida per l'avversario", thinking:"BILHUB-AI sta pianificando…" },
+  pt: { moveUser:"Mova sua peça de {from} para {to}", moveOpp:"Mova a peça do adversário de {from} para {to}", doneBtn:"Pronto", recordOpp:"Execute o movimento do adversário", pickOpp:"Escolha a peça do adversário", pickDest:"Escolha onde o adversário a moveu", illegalOpp:"Esse movimento não é válido para o adversário", thinking:"BILHUB-AI está planejando…" },
+  nl: { moveUser:"Verplaats je stuk van {from} naar {to}", moveOpp:"Verplaats het stuk van de tegenstander van {from} naar {to}", doneBtn:"Klaar", recordOpp:"Voer de zet van de tegenstander uit", pickOpp:"Kies het stuk van de tegenstander", pickDest:"Kies het vak waar de tegenstander het naartoe speelde", illegalOpp:"Die zet is niet toegestaan voor de tegenstander", thinking:"BILHUB-AI is de zet aan het plannen…" },
+  he: { moveUser:"הזז את הכלי שלך מ-{from} ל-{to}", moveOpp:"הזז את הכלי של היריב מ-{from} ל-{to}", doneBtn:"בוצע", recordOpp:"בצע את המהלך של היריב", pickOpp:"בחר את הכלי של היריב", pickDest:"בחר את המשבצת אליה היריב הזיז אותו", illegalOpp:"המהלך אינו חוקי עבור היריב", thinking:"BILHUB-AI מתכנן את המהלך…" },
 };
 const CHESS_GLYPH = { k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟" };
 const CHESS_VALUE = { p:100, n:320, b:330, r:500, q:900, k:0 };
@@ -1979,20 +1979,129 @@ function chessNegamax(pos, depth, alpha, beta, deadline) {
   }
   return best;
 }
-function chessBest(pos, color, strong = true) {
+function chessMoveToken(m) { return chessAlg(m.from) + chessAlg(m.to) + (m.promotion || ""); }
+function chessBest(pos, color, strong = true, preferred = null) {
   const moves = chessOrder(chessLegal(pos, color));
   if (!moves.length) return null;
   if (!strong) {
     const top = moves.slice(0, Math.min(3, moves.length));
     return top[Math.floor(Math.random() * top.length)];
   }
-  const deadline = Date.now() + 380;
-  let bestMove = moves[0], best = -Infinity;
-  for (const m of moves) {
-    const score = -chessNegamax(chessMake(pos, m), 3, -Infinity, Infinity, deadline);
-    if (score > best) { best = score; bestMove = m; }
+  if (preferred) {
+    const i = moves.findIndex(m => chessMoveToken(m) === chessMoveToken(preferred));
+    if (i > 0) moves.unshift(moves.splice(i, 1)[0]);
   }
+  const deadline = Date.now() + 1400;
+  let bestMove = moves[0], bestScore = -Infinity, prefScore = -Infinity;
+  for (let depth = 2; depth <= 5; depth++) {
+    let localBest = null, localScore = -Infinity, alpha = -Infinity, complete = true;
+    for (const m of moves) {
+      if (Date.now() > deadline) { complete = false; break; }
+      const score = -chessNegamax(chessMake(pos, m), depth - 1, -Infinity, -alpha, deadline);
+      if (score > localScore) { localScore = score; localBest = m; }
+      if (localScore > alpha) alpha = localScore;
+      if (preferred && chessMoveToken(m) === chessMoveToken(preferred)) prefScore = score;
+    }
+    if (localBest) { bestMove = localBest; bestScore = localScore; }
+    if (!complete) break;
+  }
+  if (preferred && prefScore >= bestScore - 70) return moves.find(m => chessMoveToken(m) === chessMoveToken(preferred)) || bestMove;
   return bestMove;
+}
+const chessAiCache = new Map();
+function chessFen(pos) {
+  const rows = [];
+  for (let r = 0; r < 8; r++) {
+    let row = "", empty = 0;
+    for (let f = 0; f < 8; f++) {
+      const pc = pos.board[chessSq(f, r)];
+      if (!pc) { empty++; continue; }
+      if (empty) { row += empty; empty = 0; }
+      row += pc.c === "w" ? pc.t.toUpperCase() : pc.t;
+    }
+    if (empty) row += empty;
+    rows.push(row);
+  }
+  const castling = (pos.castling.wk ? "K" : "") + (pos.castling.wq ? "Q" : "") + (pos.castling.bk ? "k" : "") + (pos.castling.bq ? "q" : "") || "-";
+  const ep = pos.ep == null ? "-" : chessAlg(pos.ep);
+  return rows.join("/") + " " + (pos.turn === "w" ? "w" : "b") + " " + castling + " " + ep + " " + pos.half + " " + pos.full;
+}
+async function chessPollination(prompt) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5000);
+  try {
+    const res = await fetch(FREE_TEXT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stream: true, model: FREE_MODEL, messages: [{ role: "user", content: prompt }] }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok || !res.body) return "";
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buffer = "", out = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buffer.indexOf("\n\n")) >= 0) {
+        const raw = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+        const line = raw.split("\n").find(l => l.startsWith("data: "));
+        if (!line || line.slice(6).trim() === "[DONE]") continue;
+        let chunk;
+        try { chunk = JSON.parse(line.slice(6)); } catch { continue; }
+        out += chunk?.choices?.[0]?.delta?.content || "";
+      }
+    }
+    return out;
+  } catch (e) {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function chessAskAi(pos, color) {
+  const moves = chessOrder(chessLegal(pos, color));
+  if (!moves.length) return null;
+  const legal = moves.map(m => chessMoveToken(m)).join(" ");
+  const side = color === "w" ? "white" : "black";
+  const prompt =
+    IDENTITY +
+    "\n\nأنت محلل شطرنج. اختر أقوى حركة للون " + side + " من الموقف التالي. " +
+    "خطّط أربع حركات قادمة بترتيبها، وراجع التهديدات والمكاسب، ثم اكتب الحركة الأولى فقط داخل << >>. " +
+    "لا تكتب أي شرح أو كلمات أخرى.\n\n" +
+    "FEN: " + chessFen(pos) + "\n" +
+    "الحركات القانونية: " + legal + "\n" +
+    "الحركة: <<";
+  const parse = text => {
+    const boxed = text.match(/<<\s*([a-h][1-8][a-h][1-8][qrbn]?)/i);
+    const all = Array.from(text.matchAll(/[a-h][1-8][a-h][1-8][qrbn]?/gi), m => m[0].toLowerCase());
+    const ordered = boxed ? [boxed[1].toLowerCase(), ...all] : all.reverse();
+    for (const token of ordered) {
+      const m = moves.find(x => chessMoveToken(x) === token);
+      if (m) return m;
+    }
+    return null;
+  };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  const local = (async () => {
+    try {
+      const res = await api("/api/experimental/generate/text", {
+        method: "POST",
+        body: JSON.stringify({ prompt }),
+        signal: ctrl.signal,
+      });
+      return parse(String(res?.data?.text ?? res?.text ?? ""));
+    } catch (e) {
+      return null;
+    }
+  })();
+  const remote = chessPollination(prompt).then(parse).catch(() => null);
+  const [a, b] = await Promise.allSettled([local, remote]);
+  clearTimeout(timer);
+  return a.value || b.value || null;
 }
 function chessInsufficient(pos) {
   const minors = [];
@@ -2010,7 +2119,7 @@ function chessOutcome(pos, keys) {
 }
 function openChessIntro(text) {
   closeChess();
-  state.chess = { lang: chessLang(text), phase: "intro", userColor: null, pos: null, history: [], keys: [], timer: 0, pending: null, awaitingOpp: false, sel: null, wrong: "", lastFrom: null, lastTo: null, result: null };
+  state.chess = { lang: chessLang(text), phase: "intro", userColor: null, pos: null, history: [], keys: [], timer: 0, pending: null, awaitingOpp: false, thinking: false, sel: null, wrong: "", lastFrom: null, lastTo: null, result: null };
   $("#chessOverlay").hidden = false;
   renderChessPhase();
 }
@@ -2028,7 +2137,7 @@ function chessStart(color) {
   c.pos = chessInitial();
   c.history = [];
   c.keys = [chessKey(c.pos)];
-  c.pending = null; c.awaitingOpp = false; c.sel = null; c.wrong = ""; c.lastFrom = null; c.lastTo = null; c.result = null;
+  c.pending = null; c.awaitingOpp = false; c.thinking = false; c.sel = null; c.wrong = ""; c.lastFrom = null; c.lastTo = null; c.result = null;
   c.phase = "board";
   chessNextPending();
   renderChessPhase();
@@ -2041,20 +2150,28 @@ function chessApply(mv, mover) {
   c.lastFrom = mv.from;
   c.lastTo = mv.to;
 }
-function chessNextPending() {
+async function chessNextPending() {
   const c = state.chess;
   if (!c || c.phase !== "board") return;
   clearTimeout(c.timer);
   const over = chessOutcome(c.pos, c.keys);
-  if (over) { c.result = over; c.pending = null; c.awaitingOpp = false; return; }
+  if (over) { c.result = over; c.pending = null; c.awaitingOpp = false; c.thinking = false; renderChessPhase(); return; }
   if (c.pos.turn !== c.userColor) {
-    c.pending = null; c.awaitingOpp = true; c.sel = null; c.wrong = "";
+    c.pending = null; c.awaitingOpp = true; c.thinking = false; c.sel = null; c.wrong = "";
+    renderChessPhase();
     return;
   }
-  const mv = chessBest(c.pos, c.userColor);
-  if (!mv) { c.result = { type: "draw" }; c.pending = null; c.awaitingOpp = false; return; }
+  const key = chessKey(c.pos) + "|" + c.userColor;
+  c.pending = null; c.awaitingOpp = false; c.thinking = true; c.sel = null; c.wrong = "";
+  renderChessPhase();
+  const ai = chessAiCache.get(key) || await chessAskAi(c.pos, c.userColor);
+  if (state.chess !== c || c.phase !== "board" || chessKey(c.pos) + "|" + c.userColor !== key) return;
+  c.thinking = false;
+  if (ai) chessAiCache.set(key, ai);
+  const mv = ai || chessBest(c.pos, c.userColor);
+  if (!mv) { c.result = { type: "draw" }; c.pending = null; renderChessPhase(); return; }
   c.pending = { mv, mover: c.userColor };
-  c.awaitingOpp = false; c.sel = null; c.wrong = "";
+  renderChessPhase();
 }
 function chessConfirm() {
   const c = state.chess;
@@ -2093,7 +2210,7 @@ function chessUndo() {
   c.pos = snap ? snap.pos : chessInitial();
   c.keys = snap ? snap.keysBefore.slice() : [chessKey(chessInitial())];
   c.lastFrom = null; c.lastTo = null;
-  c.pending = null; c.result = null; c.sel = null; c.wrong = "";
+  c.pending = null; c.result = null; c.thinking = false; c.sel = null; c.wrong = "";
   chessNextPending();
   renderChessPhase();
 }
@@ -2133,6 +2250,8 @@ function renderChessPhase() {
   } else if (p) {
     status = chessT("moveUser", { from: chessAlg(p.mv.from), to: chessAlg(p.mv.to) });
     if (p.mv.promotion) status += " = " + p.mv.promotion.toUpperCase();
+  } else if (c.thinking) {
+    status = chessT("thinking");
   } else if (c.awaitingOpp) {
     status = chessT(c.sel == null ? "recordOpp" : "pickDest");
     statusCls = "opp";
