@@ -517,6 +517,15 @@ function wantsImage(text) {
   return /(ارسم|أرسم|توليد صورة|ولّد صورة|ولد صورة|أنشئ صورة|اصنع صورة|صورة جديدة)/i.test(text) ||
     /\b(generate|create|draw|make|paint)\s+(an?\s+)?(image|picture|photo)\b|\b(image|picture|photo) of\b|\bdraw\b/i.test(text);
 }
+function needsSkill(text) {
+  const s = String(text || "").trim();
+  if (/(هكر|هاكر|سكربت|سكربتات|بلوكس|بلوك|املصطلحات|المصطلحات|مصطلحات|ماب|خريطة|خارطة|مهارة|مهارات|سكيل|سكيلز|روبلوكس|لوا|فك تشويش|فك شفرة|تشفير)/i.test(s)) return true;
+  if (/(اعمل|اصنع|أنشئ|انشئ|اكتب|أكتب|عدّل|عدل|شغّل|شغل|نفّذ|نفذ|افحص|اختبر|ثبّت|ارفع|جهّز|جهز|ابنِ|ابني)/i.test(s) &&
+      /(ملف|كود|سكربت|ماب|خريطة|تطبيق|موقع|نظام|بوت|أداة|مشروع|مهارة|صفحة|برنامج|لعبة)/i.test(s)) return true;
+  if (/\b(hack|hacker|script|scripts|blocks|terms|map|skill|skills|bot|tool|app|website|game|project|readme|code|program|luau|roblox|deobfuscat)/i.test(s)) return true;
+  if (/\b(create|write|build|make|edit|modify|run|execute|deploy|install|generate|develop)\b.{0,80}\b(file|script|app|website|code|program|project|map|skill|bot|tool|page|readme)\b/i.test(s)) return true;
+  return false;
+}
 const QA = {
   ar: [
     [/(مين انت|من أنت|ما اسمك|من انت)/i, "أنا BILHUB-AI، مساعد ذكي صُنع سنة 2026. سريع، دقيق، وعملي."],
@@ -928,7 +937,7 @@ async function runPrefetch(text) {
   if (!key || state.busy || state.prefetch.has(key) || state.prefetching === key) return;
   const instant = quickAnswer(text);
   if (instant) { cachePrefetch(text, instant); return; }
-  if (wantsFile(text) || needsExecution(text) || wantsImage(text)) return;
+  if (wantsFile(text) || needsExecution(text) || wantsImage(text) || needsSkill(text)) return;
   state.prefetching = key;
   const ctrl = new AbortController();
   state.prefetchAbort = ctrl;
@@ -1130,18 +1139,18 @@ async function sendPrompt(text, files = null) {
       await finishStream(null);
       return;
     }
-    const cached = atts.length === 0 && !wantsImage(text) ? cachedAnswer(text) : null;
+    const skillMode = atts.length === 0 && needsSkill(text);
+    const cached = atts.length === 0 && !wantsImage(text) && !skillMode ? cachedAnswer(text) : null;
     if (cached) {
       state.stream = { text: cached, image: null };
       await finishStream(null);
       return;
     }
     if (pick.kind === "image") { await runImageGeneration(text, pick.model); state.currentPrompt = ""; releaseLock(); return; }
-    const fileMode = atts.length === 0 && wantsFile(text) && !needsExecution(text);
-    const stateless = atts.length === 0 && !wantsImage(text) && (fileMode || !needsTools(text));
+    const stateless = atts.length === 0 && !wantsImage(text) && !skillMode && !needsTools(text) && !wantsFile(text);
     if (stateless) {
       state.stream = { text: "", image: null };
-      const done = await runStateless(text, pick.model, chat, fileMode ? FILE_IDENTITY : IDENTITY);
+      const done = await runStateless(text, pick.model, chat, IDENTITY);
       if (done) { await finishStream(null); return; }
       if (!state.busy) return;
     }
