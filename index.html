@@ -292,6 +292,97 @@
     pre code { color: #d5e2f2; }
     .hint { color: #7d8ba0; }
   }
+
+  .load-older {
+    display: block; margin: 0 auto 16px; padding: 9px 16px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12px;
+    box-shadow: var(--soft-shadow);
+  }
+  .chess-overlay {
+    position: fixed; inset: 0; z-index: 120; display: grid; place-items: center;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    background: rgba(13,22,38,.46); backdrop-filter: blur(6px);
+  }
+  .chess-overlay[hidden] { display: none; }
+  .chess-card {
+    position: relative; width: min(100%, 470px); max-height: calc(100dvh - 24px); overflow: auto;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 26px;
+    box-shadow: 0 26px 70px rgba(6,18,38,.28); padding: 26px; text-align: center;
+    direction: rtl;
+  }
+  .chess-card.intro, .chess-card.color { max-width: 420px; }
+  .chess-icon {
+    width: 68px; height: 68px; margin: 0 auto 16px; display: grid; place-items: center;
+    border-radius: 20px; background: var(--accent-soft); color: var(--accent);
+    font-size: 38px; box-shadow: inset 0 0 0 1px rgba(37,99,235,.12);
+  }
+  .chess-card h3 { margin: 0 0 10px; font-size: 19px; color: var(--ink); }
+  .chess-card p { margin: 0 0 20px; color: var(--muted); font-size: 14px; line-height: 1.9; }
+  .chess-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .chess-btn {
+    min-height: 46px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--text); font-size: 13.5px; font-weight: 700;
+  }
+  .chess-btn.primary { border: 0; background: var(--grad); color: #fff; box-shadow: 0 8px 18px rgba(37,99,235,.24); }
+  .chess-btn.ghost { background: transparent; color: var(--muted); }
+  .chess-color-options { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .chess-color-btn {
+    width: 116px; min-height: 116px; border-radius: 18px; border: 1px solid var(--line);
+    background: linear-gradient(180deg, #fff, #f5f8fd); display: grid; place-items: center; gap: 6px;
+    font-size: 14px; font-weight: 700; color: var(--text);
+  }
+  .chess-color-btn span:first-child { font-size: 42px; line-height: 1; }
+  .chess-color-btn.white span:first-child { color: #fff; text-shadow: 0 2px 6px rgba(15,23,42,.45); }
+  .chess-color-btn.black span:first-child { color: #1f2937; }
+  .chess-board-card { width: min(100%, 470px); padding: 18px; }
+  .chess-top {
+    position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px;
+    margin-bottom: 12px;
+  }
+  .chess-top b { font-size: 15px; color: var(--ink); }
+  .chess-back {
+    position: absolute; right: 0; top: 0; min-width: 64px; min-height: 44px;
+    border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--accent); font-size: 12.5px; font-weight: 700;
+  }
+  .chess-status {
+    min-height: 42px; display: grid; place-items: center; padding: 8px 12px; margin-bottom: 12px;
+    border-radius: 12px; background: var(--accent-soft); color: #174b98;
+    font-size: 12.5px; font-weight: 650; line-height: 1.6;
+  }
+  .chess-status.done { background: #e9f8ef; color: #14663a; }
+  .chess-status.bad { background: #fff0f0; color: #b42318; }
+  .chess-companion { width: min(100%, 470px); padding: 18px; }
+  .chess-report {
+    min-height: 34px; display: grid; place-items: center; margin-bottom: 10px;
+    padding: 7px 10px; border-radius: 11px; background: #f2f5fa; color: #4d5b72;
+    font-size: 12px; font-weight: 650;
+  }
+  .chess-move {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    min-height: 82px; margin: 4px 0 14px; padding: 12px;
+    border: 1px solid #bcd5f7; border-radius: 16px;
+    background: linear-gradient(145deg, #f7fbff, #eaf3ff);
+  }
+  .chess-move .glyph { font-size: 38px; line-height: 1; color: #174b98; text-shadow: 0 2px 6px rgba(37,99,235,.22); }
+  .chess-move .label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .chess-move b { display: block; font-size: 24px; letter-spacing: 1px; color: #12489c; direction: ltr; }
+  .chess-form { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 4px; }
+  #chessMoveInput {
+    flex: 1 1 190px; min-width: 0; min-height: 46px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: 13px; outline: none;
+    background: var(--surface); color: var(--text); font-size: 15px; direction: ltr; text-align: left;
+  }
+  #chessMoveInput:focus { border-color: #a9cdf8; box-shadow: 0 0 0 3px rgba(107,183,255,.16); }
+  .chess-foot { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+  .chess-btn:disabled { opacity: .45; cursor: default; }
+  @media (max-width: 420px) {
+    .chess-card { padding: 20px 16px; border-radius: 22px; }
+    .chess-companion { padding: 14px; }
+    .chess-color-btn { width: 104px; min-height: 104px; }
+    .chess-move { min-height: 74px; }
+    .chess-move b { font-size: 21px; }
+  }
 </style>
 </head>
 <body>
@@ -354,6 +445,7 @@
 </div>
 
 <input type="file" id="fileInput" hidden multiple>
+<div class="chess-overlay" id="chessOverlay" hidden></div>
 <div id="toasts"></div>
 
 <script>
@@ -463,6 +555,7 @@ const state = {
   eventConnected: false, eventRetries: 0,
   prefetch: new Map(), prefetchAbort: null, prefetchTimer: null, prefetching: "",
   answerCache: new Map(), currentPrompt: "",
+  renderLimit: 120, chess: null,
 };
 let streamFrame = 0;
 function scrollToBottom() {
@@ -694,9 +787,20 @@ function saveChatMessages(chatId = state.sessionId) {
   chat.updated = Date.now();
   return chat;
 }
-function persistChats() {
+let persistTimer = 0;
+function persistChatsNow() {
   try { localStorage.setItem("bh2-chats", JSON.stringify(state.chats)); } catch (e) { /* السجل الكامل محفوظ في IndexedDB */ }
   idbWriteChats(state.chats);
+}
+function persistChats() {
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => { persistTimer = 0; persistChatsNow(); }, 140);
+}
+function flushPersist() {
+  if (!persistTimer) return;
+  clearTimeout(persistTimer);
+  persistTimer = 0;
+  persistChatsNow();
 }
 function saveState() {
   saveChatMessages();
@@ -743,26 +847,32 @@ function streamTail(stream) {
     ? '<span class="cursor"></span>'
     : '<span class="thinking"><i></i><i></i><i></i></span>';
 }
-function renderMessages() {
+function renderMessages(keepScroll = false) {
   if (streamFrame) { cancelAnimationFrame(streamFrame); streamFrame = 0; }
   const box = $("#messages");
-  const parts = state.messages.map(m => {
+  const oldHeight = keepScroll ? box.scrollHeight : 0;
+  const oldTop = keepScroll ? box.scrollTop : 0;
+  const start = Math.max(0, state.messages.length - state.renderLimit);
+  const parts = [];
+  if (start > 0) parts.push(`<button class="load-older" data-load-older title="السجل الكامل محفوظ على جهازك">↑ عرض الرسائل الأقدم (${start})</button>`);
+  for (let i = start; i < state.messages.length; i++) {
+    const m = state.messages[i];
     if (m.type === "user") {
       const chips = (m.files || []).map(f => `<span class="file-chip">📎 ${esc(f)}</span>`).join("");
-      return `<div class="msg user"><div class="bubble">${esc(m.text || "")}</div>${chips ? `<div class="msg-files">${chips}</div>` : ""}</div>`;
+      parts.push(`<div class="msg user"><div class="bubble">${esc(m.text || "")}</div>${chips ? `<div class="msg-files">${chips}</div>` : ""}</div>`);
+    } else if (m.type === "assistant" && (String(m.text || "").trim() || m.image)) {
+      const img = m.image ? `<img class="gen-image" src="${esc(m.image)}" alt="صورة مولّدة">` : "";
+      parts.push(`<div class="msg assistant"><div class="answer">${renderRich(m.text || "")}${img}<button class="answer-copy" data-copy-answer title="نسخ الرد">⧉ نسخ</button></div></div>`);
     }
-    if (m.type !== "assistant") return "";
-    if (!String(m.text || "").trim() && !m.image) return "";
-    const img = m.image ? `<img class="gen-image" src="${esc(m.image)}" alt="صورة مولّدة">` : "";
-    return `<div class="msg assistant"><div class="answer">${renderRich(m.text || "")}${img}<button class="answer-copy" data-copy-answer title="نسخ الرد">⧉ نسخ</button></div></div>`;
-  });
+  }
   if (state.stream) {
     const img = state.stream.image ? `<img class="gen-image" src="${esc(state.stream.image)}" alt="صورة مولّدة">` : "";
     parts.push(`<div class="msg assistant" id="streamBubble"><div class="answer" id="streamBody">${inline(state.stream.text || "")}${img}${streamTail(state.stream)}</div></div>`);
   }
   box.innerHTML = parts.join("");
   $("#welcome").style.display = state.messages.length || state.stream ? "none" : "";
-  scrollToBottom();
+  if (keepScroll) box.scrollTop = box.scrollHeight - oldHeight + oldTop;
+  else scrollToBottom();
 }
 function appendUserMessage(msg) {
   const box = $("#messages");
@@ -863,6 +973,7 @@ async function loadSessions() {
   if (!state.chats.length) { createSession(true); return; }
   if (!chatById(state.sessionId)) {
     state.sessionId = state.chats[0].id;
+    state.renderLimit = 120;
     state.messages = [];
     state.appliedModel = null;
   }
@@ -932,15 +1043,22 @@ async function runImageGeneration(prompt, model) {
   saveState();
 }
 const LOCK_KEY = "bh2-request-lock";
+let requestLockAt = 0;
 function acquireLock() {
+  const now = Date.now();
+  if (requestLockAt && now - requestLockAt < 30000) return false;
   try {
     const v = JSON.parse(localStorage.getItem(LOCK_KEY) || "null");
-    if (v && Date.now() - v < 60000) return false;
+    if (v && now - v < 30000) return false;
   } catch (e) {}
-  localStorage.setItem(LOCK_KEY, String(Date.now()));
+  requestLockAt = now;
+  try { localStorage.setItem(LOCK_KEY, String(now)); } catch (e) { /* امتلأ التخزين، القفل في الذاكرة يكفي */ }
   return true;
 }
-function releaseLock() { localStorage.removeItem(LOCK_KEY); }
+function releaseLock() {
+  requestLockAt = 0;
+  try { localStorage.removeItem(LOCK_KEY); } catch (e) {}
+}
 
 async function cancelCurrent() {
   const sid = serverSid();
@@ -1208,6 +1326,16 @@ async function sendPrompt(text, files = null) {
   persistChats();
   renderHistory();
 
+  if (isChessRequest(text)) {
+    state.busy = false;
+    state.stream = null;
+    state.currentPrompt = "";
+    releaseLock();
+    updateSend();
+    openChessIntro(text);
+    return;
+  }
+
   try {
     const quick = atts.length === 0 && !wantsImage(text) ? quickAnswer(text) : null;
     if (quick) {
@@ -1293,13 +1421,22 @@ async function finishStream(sid = serverSid()) {
       }));
       const chat = state.chats.find(c => c.serverId === sid);
       if (server.length && chat) {
-        chat.messages = server;
+        const merged = chat.messages.slice();
+        const seen = new Set(merged.slice(-300).map(m => `${m.type}|${m.text}`));
+        for (const sm of server) {
+          const key = `${sm.type}|${sm.text}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          merged.push(sm);
+        }
+        merged.sort((a, b) => (a.created || 0) - (b.created || 0));
+        chat.messages = merged;
         if ((!chat.title || chat.title === "محادثة جديدة") && server.some(m => m.type === "user")) {
           chat.title = server.find(m => m.type === "user").text.replace(/\s+/g, " ").slice(0, 48);
         }
         chat.updated = Date.now();
         synced = true;
-        if (chat.id === state.sessionId) state.messages = server.map(m => ({ ...m }));
+        if (chat.id === state.sessionId) state.messages = merged.map(m => ({ ...m }));
       }
     } catch (e) { /* نحتفظ بما وصل عبر البث */ }
   }
@@ -1437,6 +1574,22 @@ function bindUI() {
     $("#rail").classList.add("open");
     $("#railBackdrop").classList.add("open");
   };
+  $("#chessOverlay").addEventListener("click", e => {
+    const btn = e.target.closest("[data-chess]");
+    if (!btn) return;
+    const action = btn.dataset.chess;
+    if (action === "close" || action === "back") closeChess();
+    else if (action === "enter") { state.chess.phase = "color"; renderChessPhase(); }
+    else if (action === "color") chessStart(btn.dataset.color);
+    else if (action === "undo") chessUndo();
+    else if (action === "submit") chessSubmitMove();
+  });
+  $("#chessOverlay").addEventListener("input", e => {
+    if (e.target.id === "chessMoveInput" && state.chess) state.chess.draft = e.target.value;
+  });
+  $("#chessOverlay").addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.id === "chessMoveInput") { e.preventDefault(); chessSubmitMove(); }
+  });
   $("#sendBtn").onclick = () => {
     if (state.busy) { cancelCurrent(); return; }
     sendPrompt($("#input").value.trim());
@@ -1495,6 +1648,7 @@ function bindUI() {
     saveChatMessages(state.sessionId);
     persistChats();
     state.sessionId = target;
+    state.renderLimit = 120;
     state.appliedModel = null;
     try { localStorage.setItem("bh2-active", target); } catch (e) {}
     loadMessages();
@@ -1506,6 +1660,8 @@ function bindUI() {
     if (b) { state.attachments.splice(Number(b.dataset.i), 1); renderAttachments(); }
   });
   $("#messages").addEventListener("click", e => {
+    const older = e.target.closest("[data-load-older]");
+    if (older) { state.renderLimit += 120; renderMessages(true); return; }
     const dl = e.target.closest("[data-download]");
     const cp = e.target.closest("[data-copy-code]");
     const ca = e.target.closest("[data-copy-answer]");
@@ -1524,6 +1680,494 @@ function bindUI() {
   $$(".suggest button").forEach(b => b.onclick = () => { $("#input").value = b.textContent; updateSend(); $("#input").focus(); });
 }
 
+const CHESS_TEXT = {
+  ar: { title:"وضع الشطرنج", intro:"لا أستطيع الإجابة عن أي شيء يتعلق بالشطرنج، لكن يمكنك الدخول إلى وضع اللعب الآلي.", enter:"دخول وضع اللعب", close:"إغلاق", choose:"اختر لونك", white:"أبيض", black:"أسود", back:"رجوع", undo:"تراجع", play:"العب هادا", onSite:"نفّذ الحركة على موقع الشطرنج", ask:"ماذا لعب الخصم؟", first:"أدخل أول حركة لعبها الخصم", hint:"مثال: e7e5 أو Nf6", send:"إرسال الحركة", opponent:"لعب الخصم: {move}", wrong:"الحركة غير قانونية، جرّب مرة ثانية", win:"فزت!", lose:"خسرت", draw:"تعادل", check:"كش" },
+  en: { title:"Chess mode", intro:"I can't answer anything about chess, but you can enter automatic play mode.", enter:"Enter play mode", close:"Close", choose:"Choose your color", white:"White", black:"Black", back:"Back", undo:"Undo", play:"Play this", onSite:"Make the move on the external chess site", ask:"What did the opponent play?", first:"Enter the opponent's first move", hint:"Example: e7e5 or Nf6", send:"Send move", opponent:"Opponent played: {move}", wrong:"That move is not legal, try again", win:"You won!", lose:"You lost", draw:"Draw", check:"Check" },
+  fr: { title:"Mode échecs", intro:"Je ne peux pas répondre à quoi que ce soit sur les échecs, mais vous pouvez entrer en mode de jeu automatique.", enter:"Entrer en mode jeu", close:"Fermer", choose:"Choisissez votre couleur", white:"Blanc", black:"Noir", back:"Retour", undo:"Annuler", play:"Joue ce coup", onSite:"Fais ce coup sur le site d'échecs externe", ask:"Quel coup l'adversaire a-t-il joué ?", first:"Saisis le premier coup de l'adversaire", hint:"Exemple : e7e5 ou Nf6", send:"Envoyer le coup", opponent:"L'adversaire a joué : {move}", wrong:"Ce coup n'est pas légal, réessaie", win:"Tu as gagné !", lose:"Tu as perdu", draw:"Égalité", check:"Échec" },
+  es: { title:"Modo ajedrez", intro:"No puedo responder nada sobre ajedrez, pero puedes entrar al modo de juego automático.", enter:"Entrar al modo de juego", close:"Cerrar", choose:"Elige tu color", white:"Blanco", black:"Negro", back:"Volver", undo:"Deshacer", play:"Juega esto", onSite:"Haz el movimiento en el sitio de ajedrez externo", ask:"¿Qué jugó el rival?", first:"Escribe el primer movimiento del rival", hint:"Ejemplo: e7e5 o Nf6", send:"Enviar movimiento", opponent:"El rival jugó: {move}", wrong:"Ese movimiento no es legal, inténtalo de nuevo", win:"¡Ganaste!", lose:"Perdiste", draw:"Empate", check:"Jaque" },
+  de: { title:"Schachmodus", intro:"Ich kann nichts über Schach antworten, aber du kannst in den automatischen Spielmodus wechseln.", enter:"Spielmodus starten", close:"Schließen", choose:"Wähle deine Farbe", white:"Weiß", black:"Schwarz", back:"Zurück", undo:"Rückgängig", play:"Ziehe das", onSite:"Führe den Zug auf der externen Schachseite aus", ask:"Was hat der Gegner gezogen?", first:"Gib den ersten Zug des Gegners ein", hint:"Beispiel: e7e5 oder Nf6", send:"Zug senden", opponent:"Gegner zog: {move}", wrong:"Dieser Zug ist nicht erlaubt, versuche es erneut", win:"Du hast gewonnen!", lose:"Du hast verloren", draw:"Remis", check:"Schach" },
+  ru: { title:"Режим шахмат", intro:"Я не могу отвечать на вопросы о шахматах, но можно войти в режим автоматической игры.", enter:"Войти в режим игры", close:"Закрыть", choose:"Выберите цвет", white:"Белые", black:"Чёрные", back:"Назад", undo:"Отменить", play:"Ходи сюда", onSite:"Сделай ход на внешнем шахматном сайте", ask:"Что сыграл соперник?", first:"Введи первый ход соперника", hint:"Например: e7e5 или Nf6", send:"Отправить ход", opponent:"Соперник сыграл: {move}", wrong:"Этот ход невозможен, попробуй ещё", win:"Ты победил!", lose:"Ты проиграл", draw:"Ничья", check:"Шах" },
+  tr: { title:"Satranç modu", intro:"Satranç hakkında hiçbir şeye cevap veremem, ancak otomatik oyun moduna girebilirsin.", enter:"Oyun moduna gir", close:"Kapat", choose:"Rengini seç", white:"Beyaz", black:"Siyah", back:"Geri", undo:"Geri al", play:"Bunu oyna", onSite:"Hamleyi dış satranç sitesinde yap", ask:"Rakip ne oynadı?", first:"Rakibin ilk hamlesini yaz", hint:"Örnek: e7e5 veya Nf6", send:"Hamleyi gönder", opponent:"Rakip oynadı: {move}", wrong:"Bu hamle geçerli değil, tekrar dene", win:"Kazandın!", lose:"Kaybettin", draw:"Berabere", check:"Şah" },
+  fa: { title:"حالت شطرنج", intro:"نمی‌توانم درباره شطرنج پاسخی بدهم، اما می‌توانی وارد حالت بازی خودکار شوی.", enter:"ورود به حالت بازی", close:"بستن", choose:"رنگ خود را انتخاب کن", white:"سفید", black:"سیاه", back:"بازگشت", undo:"واگرد", play:"این را بازی کن", onSite:"حرکت را در سایت خارجی شطرنج انجام بده", ask:"حریف چه حرکتی کرد؟", first:"اولین حرکت حریف را وارد کن", hint:"مثال: e7e5 یا Nf6", send:"ارسال حرکت", opponent:"حریف بازی کرد: {move}", wrong:"این حرکت مجاز نیست، دوباره تلاش کن", win:"برنده شدی!", lose:"باختی", draw:"مساوی", check:"کیش" },
+  ur: { title:"شطرنج موڈ", intro:"میں شطرنج کے بارے میں کچھ نہیں بتا سکتا، لیکن آپ خودکار کھیل موڈ میں جا سکتے ہیں۔", enter:"کھیل موڈ میں جائیں", close:"بند کریں", choose:"اپنا رنگ منتخب کریں", white:"سفید", black:"سیاہ", back:"واپس", undo:"واپس کریں", play:"یہ چل کریں", onSite:"یہ چل بیرونی شطرنج سائٹ پر کریں", ask:"مخالف نے کیا چل کیا؟", first:"مخالف کی پہلی چل درج کریں", hint:"مثال: e7e5 یا Nf6", send:"چل بھیجیں", opponent:"مخالف نے چلا: {move}", wrong:"یہ چل درست نہیں، دوبارہ کوشش کریں", win:"آپ جیت گئے!", lose:"آپ ہار گئے", draw:"برابر", check:"شاہ" },
+  hi: { title:"शतरंज मोड", intro:"मैं शतरंज के बारे में कुछ नहीं बता सकता, लेकिन आप स्वचालित खेल मोड में जा सकते हैं।", enter:"खेल मोड में जाएँ", close:"बंद करें", choose:"अपना रंग चुनें", white:"सफ़ेद", black:"काला", back:"वापस", undo:"पूर्ववत", play:"यह चल खेलें", onSite:"यह चल बाहरी शतरंज साइट पर करें", ask:"प्रतिद्वंद्वी ने क्या चल खेला?", first:"प्रतिद्वंद्वी की पहली चल दर्ज करें", hint:"उदाहरण: e7e5 या Nf6", send:"चल भेजें", opponent:"प्रतिद्वंद्वी ने खेला: {move}", wrong:"यह चल मान्य नहीं है, फिर से प्रयास करें", win:"आप जीत गए!", lose:"आप हार गए", draw:"बराबरी", check:"शह" },
+  zh: { title:"国际象棋模式", intro:"我不能回答任何关于国际象棋的问题，但可以进入自动对弈模式。", enter:"进入对弈模式", close:"关闭", choose:"选择你的颜色", white:"白方", black:"黑方", back:"返回", undo:"撤销", play:"走这一步", onSite:"在外部国际象棋网站走这一步", ask:"对手走了什么？", first:"输入对手的第一步", hint:"例如 e7e5 或 Nf6", send:"发送走法", opponent:"对手走了：{move}", wrong:"这步不合法，请重试", win:"你赢了！", lose:"你输了", draw:"和棋", check:"将军" },
+  ja: { title:"チェスモード", intro:"チェスについてはお答えできませんが、自動対戦モードに入れます。", enter:"対戦モードへ", close:"閉じる", choose:"色を選んでください", white:"白", black:"黒", back:"戻る", undo:"元に戻す", play:"この手を打つ", onSite:"外部のチェスサイトでこの手を打ってください", ask:"相手は何を打ちましたか？", first:"相手の最初の手を入力してください", hint:"例: e7e5 または Nf6", send:"手を送る", opponent:"相手の手: {move}", wrong:"その手は無効です。もう一度", win:"あなたの勝ちです！", lose:"あなたの負けです", draw:"引き分け", check:"王手" },
+  ko: { title:"체스 모드", intro:"체스에 대해서는 답할 수 없지만 자동 대국 모드에 들어갈 수 있습니다.", enter:"대국 모드 시작", close:"닫기", choose:"색을 선택하세요", white:"흰색", black:"검은색", back:"뒤로", undo:"되돌리기", play:"이 수를 두세요", onSite:"외부 체스 사이트에서 이 수를 두세요", ask:"상대가 무엇을 두었나요?", first:"상대의 첫 수를 입력하세요", hint:"예: e7e5 또는 Nf6", send:"수 보내기", opponent:"상대가 둔 수: {move}", wrong:"그 수는 가능하지 않습니다. 다시 시도하세요", win:"이겼습니다!", lose:"졌습니다", draw:"무승부", check:"체크" },
+  it: { title:"Modalità scacchi", intro:"Non posso rispondere a nulla sugli scacchi, ma puoi entrare nella modalità di gioco automatico.", enter:"Entra nella modalità gioco", close:"Chiudi", choose:"Scegli il tuo colore", white:"Bianco", black:"Nero", back:"Indietro", undo:"Annulla", play:"Gioca questa", onSite:"Fai la mossa sul sito di scacchi esterno", ask:"Cosa ha giocato l'avversario?", first:"Inserisci la prima mossa dell'avversario", hint:"Esempio: e7e5 o Nf6", send:"Invia mossa", opponent:"L'avversario ha giocato: {move}", wrong:"Questa mossa non è valida, riprova", win:"Hai vinto!", lose:"Hai perso", draw:"Pareggio", check:"Scacco" },
+  pt: { title:"Modo xadrez", intro:"Não posso responder nada sobre xadrez, mas você pode entrar no modo de jogo automático.", enter:"Entrar no modo jogo", close:"Fechar", choose:"Escolha sua cor", white:"Branco", black:"Preto", back:"Voltar", undo:"Desfazer", play:"Jogue esta", onSite:"Faça o movimento no site de xadrez externo", ask:"O que o adversário jogou?", first:"Digite o primeiro movimento do adversário", hint:"Exemplo: e7e5 ou Nf6", send:"Enviar movimento", opponent:"O adversário jogou: {move}", wrong:"Esse movimento não é válido, tente de novo", win:"Você ganhou!", lose:"Você perdeu", draw:"Empate", check:"Xeque" },
+  nl: { title:"Schaakmodus", intro:"Ik kan niets over schaak antwoorden, maar je kunt in de automatische speelmodus gaan.", enter:"Naar speelmodus", close:"Sluiten", choose:"Kies je kleur", white:"Wit", black:"Zwart", back:"Terug", undo:"Ongedaan maken", play:"Speel dit", onSite:"Speel de zet op de externe schaaksite", ask:"Wat speelde de tegenstander?", first:"Voer de eerste zet van de tegenstander in", hint:"Bijvoorbeeld: e7e5 of Nf6", send:"Zet versturen", opponent:"Tegenstander speelde: {move}", wrong:"Die zet is niet toegestaan, probeer opnieuw", win:"Je hebt gewonnen!", lose:"Je hebt verloren", draw:"Gelijkspel", check:"Schach" },
+  he: { title:"מצב שחמט", intro:"אני לא יכול להשיב על שום דבר בנוגע לשחמט, אבל אפשר להיכנס למצב משחק אוטומטי.", enter:"כניסה למצב משחק", close:"סגירה", choose:"בחר צבע", white:"לבן", black:"שחור", back:"חזור", undo:"ביטול", play:"שחק את זה", onSite:"בצע את המהלך באתר השחמט החיצוני", ask:"מה השחקן היריב שיחק?", first:"הזן את המהלך הראשון של היריב", hint:"לדוגמה: e7e5 או Nf6", send:"שליחת מהלך", opponent:"היריב שיחק: {move}", wrong:"המהלך אינו חוקי, נסה שוב", win:"ניצחת!", lose:"הפסדת", draw:"תיקו", check:"שח" },
+};
+const CHESS_GLYPH = { k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟" };
+const CHESS_VALUE = { p:100, n:320, b:330, r:500, q:900, k:0 };
+function chessLang(text) {
+  const s = String(text || "");
+  if (/שחמט/.test(s)) return "he";
+  if (/شطرنج/.test(s)) {
+    if (/[کھہی]/.test(s)) return "ur";
+    return /[پچگژ]/.test(s) ? "fa" : "ar";
+  }
+  if (/शतरंज/.test(s)) return "hi";
+  if (/チェス/.test(s)) return "ja";
+  if (/国际象棋|象棋/.test(s)) return "zh";
+  if (/체스/.test(s)) return "ko";
+  if (/шахмат/i.test(s)) return "ru";
+  if (/satranç|satranj/i.test(s)) return "tr";
+  if (/échecs|echecs/i.test(s)) return "fr";
+  if (/ajedrez/i.test(s)) return "es";
+  if (/scacchi/i.test(s)) return "it";
+  if (/xadrez/i.test(s)) return "pt";
+  if (/schach/i.test(s)) return "de";
+  if (/schaak/i.test(s)) return "nl";
+  if (/\bchess\b|checkmate|stalemate/i.test(s)) return "en";
+  const d = detectLang(s);
+  return CHESS_TEXT[d] ? d : "en";
+}
+function isChessRequest(text) {
+  return /شطرنج|שחמט|chess|checkmate|stalemate|échecs|echecs|ajedrez|schach|шахмат|satranç|satranj|शतरंज|チェス|国际象棋|象棋|체스|scacchi|xadrez|schaak/i.test(String(text || ""));
+}
+function chessT(key, vars = {}) {
+  const dict = CHESS_TEXT[state.chess?.lang] || CHESS_TEXT.ar;
+  let out = dict[key] || CHESS_TEXT.en[key] || key;
+  for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(String(v));
+  return out;
+}
+function chessOpp(c) { return c === "w" ? "b" : "w"; }
+function chessF(sq) { return sq % 8; }
+function chessR(sq) { return Math.floor(sq / 8); }
+function chessSq(f, r) { return r * 8 + f; }
+function chessAlg(sq) { return "abcdefgh"[chessF(sq)] + (8 - chessR(sq)); }
+function chessOn(f, r) { return f >= 0 && f < 8 && r >= 0 && r < 8; }
+function chessInitial() {
+  const b = new Array(64).fill(null);
+  const back = ["r", "n", "b", "q", "k", "b", "n", "r"];
+  for (let f = 0; f < 8; f++) {
+    b[chessSq(f, 0)] = { t: back[f], c: "b" };
+    b[chessSq(f, 1)] = { t: "p", c: "b" };
+    b[chessSq(f, 6)] = { t: "p", c: "w" };
+    b[chessSq(f, 7)] = { t: back[f], c: "w" };
+  }
+  return { board: b, turn: "w", castling: { wk: true, wq: true, bk: true, bq: true }, ep: null, half: 0, full: 1 };
+}
+function chessClone(pos) {
+  return { board: pos.board.slice(), turn: pos.turn, castling: { ...pos.castling }, ep: pos.ep, half: pos.half, full: pos.full };
+}
+function chessAttacked(pos, sq, by) {
+  const b = pos.board, f = chessF(sq), r = chessR(sq);
+  const pr = by === "w" ? r + 1 : r - 1;
+  for (const df of [-1, 1]) {
+    const nf = f + df;
+    if (!chessOn(nf, pr)) continue;
+    const p = b[chessSq(nf, pr)];
+    if (p && p.c === by && p.t === "p") return true;
+  }
+  for (const [df, dr] of [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]]) {
+    const nf = f + df, nr = r + dr;
+    if (chessOn(nf, nr)) { const p = b[chessSq(nf, nr)]; if (p && p.c === by && p.t === "n") return true; }
+  }
+  for (let df = -1; df <= 1; df++) for (let dr = -1; dr <= 1; dr++) {
+    if (!df && !dr) continue;
+    const nf = f + df, nr = r + dr;
+    if (chessOn(nf, nr)) { const p = b[chessSq(nf, nr)]; if (p && p.c === by && p.t === "k") return true; }
+  }
+  for (const [df, dr] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
+    let nf = f + df, nr = r + dr;
+    while (chessOn(nf, nr)) {
+      const p = b[chessSq(nf, nr)];
+      if (p) { if (p.c === by && (p.t === "b" || p.t === "q")) return true; break; }
+      nf += df; nr += dr;
+    }
+  }
+  for (const [df, dr] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    let nf = f + df, nr = r + dr;
+    while (chessOn(nf, nr)) {
+      const p = b[chessSq(nf, nr)];
+      if (p) { if (p.c === by && (p.t === "r" || p.t === "q")) return true; break; }
+      nf += df; nr += dr;
+    }
+  }
+  return false;
+}
+function chessPseudo(pos, color) {
+  const moves = [], b = pos.board;
+  const add = (from, to, pc, flags = "", captured = null) => moves.push({ from, to, t: pc.t, c: pc.c, flags, captured, promotion: null });
+  for (let sq = 0; sq < 64; sq++) {
+    const pc = b[sq];
+    if (!pc || pc.c !== color) continue;
+    const f = chessF(sq), r = chessR(sq);
+    if (pc.t === "p") {
+      const dir = color === "w" ? -1 : 1;
+      const startRank = color === "w" ? 6 : 1;
+      const promoRank = color === "w" ? 0 : 7;
+      const nr = r + dir;
+      if (chessOn(f, nr) && !b[chessSq(f, nr)]) {
+        if (nr === promoRank) {
+          for (const t of ["q", "r", "b", "n"]) moves.push({ from: sq, to: chessSq(f, nr), t: "p", c: color, flags: "", captured: null, promotion: t });
+        } else {
+          add(sq, chessSq(f, nr), pc);
+          if (r === startRank && !b[chessSq(f, r + 2 * dir)]) {
+            moves.push({ from: sq, to: chessSq(f, r + 2 * dir), t: "p", c: color, flags: "d", captured: null, promotion: null });
+          }
+        }
+      }
+      for (const df of [-1, 1]) {
+        const nf = f + df;
+        if (!chessOn(nf, nr)) continue;
+        const target = chessSq(nf, nr), victim = b[target];
+        if (victim && victim.c !== color) {
+          if (nr === promoRank) {
+            for (const t of ["q", "r", "b", "n"]) moves.push({ from: sq, to: target, t: "p", c: color, flags: "", captured: victim, promotion: t });
+          } else add(sq, target, pc, "", victim);
+        } else if (pos.ep === target) {
+          moves.push({ from: sq, to: target, t: "p", c: color, flags: "e", captured: b[color === "w" ? target + 8 : target - 8], promotion: null });
+        }
+      }
+    } else if (pc.t === "n") {
+      for (const [df, dr] of [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]]) {
+        const nf = f + df, nr = r + dr;
+        if (!chessOn(nf, nr)) continue;
+        const target = chessSq(nf, nr), victim = b[target];
+        if (!victim || victim.c !== color) add(sq, target, pc, "", victim || null);
+      }
+    } else if (pc.t === "b" || pc.t === "r" || pc.t === "q") {
+      const dirs = [];
+      if (pc.t !== "r") dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
+      if (pc.t !== "b") dirs.push([1,0],[-1,0],[0,1],[0,-1]);
+      for (const [df, dr] of dirs) {
+        let nf = f + df, nr = r + dr;
+        while (chessOn(nf, nr)) {
+          const target = chessSq(nf, nr), victim = b[target];
+          if (!victim) add(sq, target, pc);
+          else { if (victim.c !== color) add(sq, target, pc, "", victim); break; }
+          nf += df; nr += dr;
+        }
+      }
+    } else if (pc.t === "k") {
+      for (let df = -1; df <= 1; df++) for (let dr = -1; dr <= 1; dr++) {
+        if (!df && !dr) continue;
+        const nf = f + df, nr = r + dr;
+        if (!chessOn(nf, nr)) continue;
+        const target = chessSq(nf, nr), victim = b[target];
+        if (!victim || victim.c !== color) add(sq, target, pc, "", victim || null);
+      }
+      if (color === "w" && sq === 60) {
+        if (pos.castling.wk && !b[61] && !b[62] && !chessAttacked(pos, 60, "b") && !chessAttacked(pos, 61, "b") && !chessAttacked(pos, 62, "b")) moves.push({ from: 60, to: 62, t: "k", c: "w", flags: "k", captured: null, promotion: null });
+        if (pos.castling.wq && !b[59] && !b[58] && !b[57] && !chessAttacked(pos, 60, "b") && !chessAttacked(pos, 59, "b") && !chessAttacked(pos, 58, "b")) moves.push({ from: 60, to: 58, t: "k", c: "w", flags: "q", captured: null, promotion: null });
+      }
+      if (color === "b" && sq === 4) {
+        if (pos.castling.bk && !b[5] && !b[6] && !chessAttacked(pos, 4, "w") && !chessAttacked(pos, 5, "w") && !chessAttacked(pos, 6, "w")) moves.push({ from: 4, to: 6, t: "k", c: "b", flags: "k", captured: null, promotion: null });
+        if (pos.castling.bq && !b[3] && !b[2] && !b[1] && !chessAttacked(pos, 4, "w") && !chessAttacked(pos, 3, "w") && !chessAttacked(pos, 2, "w")) moves.push({ from: 4, to: 2, t: "k", c: "b", flags: "q", captured: null, promotion: null });
+      }
+    }
+  }
+  return moves;
+}
+function chessMake(pos, m) {
+  const p = chessClone(pos), pc = p.board[m.from];
+  p.board[m.from] = null;
+  if (m.flags === "e") {
+    const cap = pc.c === "w" ? m.to + 8 : m.to - 8;
+    if (cap >= 0 && cap < 64) p.board[cap] = null;
+  }
+  p.board[m.to] = m.promotion ? { t: m.promotion, c: pc.c } : pc;
+  if (m.t === "k") {
+    if (pc.c === "w") {
+      p.castling.wk = false; p.castling.wq = false;
+      if (m.flags === "k") { p.board[61] = p.board[63]; p.board[63] = null; }
+      if (m.flags === "q") { p.board[59] = p.board[56]; p.board[56] = null; }
+    } else {
+      p.castling.bk = false; p.castling.bq = false;
+      if (m.flags === "k") { p.board[5] = p.board[7]; p.board[7] = null; }
+      if (m.flags === "q") { p.board[3] = p.board[0]; p.board[0] = null; }
+    }
+  }
+  if (m.from === 63 || m.to === 63) p.castling.wk = false;
+  if (m.from === 56 || m.to === 56) p.castling.wq = false;
+  if (m.from === 7 || m.to === 7) p.castling.bk = false;
+  if (m.from === 0 || m.to === 0) p.castling.bq = false;
+  p.ep = (m.t === "p" && m.flags === "d") ? Math.floor((m.from + m.to) / 2) : null;
+  p.half = (m.t === "p" || m.captured) ? 0 : pos.half + 1;
+  p.full = pos.full + (pos.turn === "b" ? 1 : 0);
+  p.turn = chessOpp(pos.turn);
+  return p;
+}
+function chessLegal(pos, color) {
+  const out = [];
+  for (const m of chessPseudo(pos, color)) {
+    const next = chessMake(pos, m);
+    const king = next.board.findIndex(p => p && p.t === "k" && p.c === color);
+    if (king >= 0 && !chessAttacked(next, king, chessOpp(color))) out.push(m);
+  }
+  return out;
+}
+function chessInCheck(pos, color) {
+  const king = pos.board.findIndex(p => p && p.t === "k" && p.c === color);
+  return king < 0 ? true : chessAttacked(pos, king, chessOpp(color));
+}
+function chessKey(pos) {
+  return pos.board.map(p => p ? p.c + p.t : "-").join("") + "|" + pos.turn + "|" + Number(pos.castling.wk) + Number(pos.castling.wq) + Number(pos.castling.bk) + Number(pos.castling.bq) + "|" + pos.ep;
+}
+function chessEvalTurn(pos) {
+  let score = 0;
+  for (let sq = 0; sq < 64; sq++) {
+    const pc = pos.board[sq];
+    if (!pc) continue;
+    const f = chessF(sq), r = chessR(sq);
+    const center = 3.5 - Math.abs(f - 3.5) - Math.abs(r - 3.5);
+    let v = CHESS_VALUE[pc.t];
+    if (pc.t === "p") v += Math.round(center * 3) + (r >= 2 && r <= 5 ? 8 : 0);
+    if (pc.t === "n" || pc.t === "b") v += Math.round(center * 5);
+    if (pc.t === "q") v += Math.round(center * 2);
+    if (pc.t === "k" && r > 4) v -= 10;
+    score += pc.c === "w" ? v : -v;
+  }
+  return pos.turn === "w" ? score : -score;
+}
+function chessOrder(moves) {
+  return moves.slice().sort((a, b) => {
+    const sa = (a.captured ? CHESS_VALUE[a.captured.t] : 0) + (a.promotion ? 800 : 0);
+    const sb = (b.captured ? CHESS_VALUE[b.captured.t] : 0) + (b.promotion ? 800 : 0);
+    return sb - sa;
+  });
+}
+function chessNegamax(pos, depth, alpha, beta, deadline) {
+  if (Date.now() > deadline) return chessEvalTurn(pos);
+  const moves = chessOrder(chessLegal(pos, pos.turn));
+  if (!moves.length) return chessInCheck(pos, pos.turn) ? -100000 + depth : 0;
+  if (depth <= 0) return chessEvalTurn(pos);
+  let best = -Infinity;
+  for (const m of moves) {
+    const score = -chessNegamax(chessMake(pos, m), depth - 1, -beta, -alpha, deadline);
+    if (score > best) best = score;
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+function chessBest(pos, color) {
+  const moves = chessOrder(chessLegal(pos, color));
+  if (!moves.length) return null;
+  const deadline = Date.now() + 320;
+  let bestMove = moves[0], best = -Infinity;
+  for (const m of moves) {
+    const score = -chessNegamax(chessMake(pos, m), 2, -Infinity, Infinity, deadline);
+    if (score > best) { best = score; bestMove = m; }
+  }
+  return bestMove;
+}
+function chessInsufficient(pos) {
+  const minors = [];
+  for (const p of pos.board) if (p && p.t !== "k") minors.push(p);
+  if (!minors.length) return true;
+  return minors.length === 1 && (minors[0].t === "n" || minors[0].t === "b");
+}
+function chessOutcome(pos, keys) {
+  const moves = chessLegal(pos, pos.turn);
+  if (!moves.length) return chessInCheck(pos, pos.turn) ? { type: "mate", winner: chessOpp(pos.turn) } : { type: "draw" };
+  if (pos.half >= 100 || chessInsufficient(pos)) return { type: "draw" };
+  const key = chessKey(pos);
+  if (keys.filter(k => k === key).length >= 3) return { type: "draw" };
+  return null;
+}
+function openChessIntro(text) {
+  closeChess();
+  state.chess = { lang: chessLang(text), phase: "intro", userColor: null, pos: null, history: [], keys: [], timer: 0, suggestion: null, lastFrom: null, lastTo: null, sel: null, wrong: false, result: null, draft: "", lastOpponent: "" };
+  $("#chessOverlay").hidden = false;
+  renderChessPhase();
+}
+function closeChess() {
+  if (state.chess?.timer) clearTimeout(state.chess.timer);
+  state.chess = null;
+  const o = $("#chessOverlay");
+  o.hidden = true;
+  o.innerHTML = "";
+}
+function chessStart(color) {
+  const c = state.chess;
+  if (!c) return;
+  c.userColor = color;
+  c.pos = chessInitial();
+  c.history = [];
+  c.keys = [chessKey(c.pos)];
+  c.suggestion = null; c.lastFrom = null; c.lastTo = null; c.sel = null; c.wrong = false; c.result = null;
+  c.draft = ""; c.lastOpponent = "";
+  c.phase = "board";
+  renderChessPhase();
+  chessAdvance();
+}
+function chessApply(mv, mover) {
+  const c = state.chess;
+  c.history.push({ pos: chessClone(c.pos), keysBefore: c.keys.slice(), mover, mv });
+  c.pos = chessMake(c.pos, mv);
+  c.keys.push(chessKey(c.pos));
+  c.lastFrom = mv.from;
+  c.lastTo = mv.to;
+}
+function chessAdvance() {
+  const c = state.chess;
+  if (!c || c.phase !== "board") return;
+  clearTimeout(c.timer);
+  const over = chessOutcome(c.pos, c.keys);
+  if (over) { c.result = over; c.suggestion = null; renderChessPhase(); return; }
+  if (c.pos.turn === c.userColor) {
+    const mv = chessBest(c.pos, c.userColor);
+    if (!mv) { c.result = { type: "draw" }; c.suggestion = null; renderChessPhase(); return; }
+    chessApply(mv, c.userColor);
+    c.suggestion = mv;
+  }
+  c.sel = null; c.wrong = false;
+  renderChessPhase();
+}
+function chessParseAlg(a) {
+  const s = String(a || "").toLowerCase();
+  if (!/^[a-h][1-8]$/.test(s)) return -1;
+  return chessSq(s.charCodeAt(0) - 97, 8 - Number(s[1]));
+}
+function chessNormMove(raw) {
+  return String(raw || "").trim().toLowerCase()
+    .replace(/[\u0660-\u0669]/g, ch => String.fromCharCode(48 + ch.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, ch => String.fromCharCode(48 + ch.charCodeAt(0) - 0x06f0))
+    .replace(/\s+/g, "").replace(/[–—\-–>←→]/g, "").replace(/[+#!?]/g, "");
+}
+function chessSan(pos, m) {
+  const next = chessMake(pos, m);
+  const checked = chessInCheck(next, chessOpp(m.c));
+  const suffix = !checked ? "" : (chessLegal(next, chessOpp(m.c)).length ? "+" : "#");
+  if (m.flags === "k") return "O-O" + suffix;
+  if (m.flags === "q") return "O-O-O" + suffix;
+  const rivals = chessLegal(pos, m.c).filter(x => x.to === m.to && x.t === m.t && x.from !== m.from);
+  let dis = "";
+  if (rivals.length) {
+    const sameFile = rivals.some(x => chessF(x.from) === chessF(m.from));
+    const sameRank = rivals.some(x => chessR(x.from) === chessR(m.from));
+    if (!sameFile) dis = "abcdefgh"[chessF(m.from)];
+    else if (!sameRank) dis = String(8 - chessR(m.from));
+    else dis = chessAlg(m.from);
+  }
+  const cap = Boolean(m.captured) || m.flags === "e";
+  const piece = m.t === "p" ? "" : m.t.toUpperCase();
+  const pawnFile = m.t === "p" && cap ? chessAlg(m.from)[0] : "";
+  const promo = m.promotion ? "=" + m.promotion.toUpperCase() : "";
+  return piece + dis + pawnFile + (cap ? "x" : "") + chessAlg(m.to) + promo + suffix;
+}
+function chessParseMove(pos, color, raw) {
+  const law = chessLegal(pos, color), compact = chessNormMove(raw);
+  if (/^(o-o-o|000|ooo)$/.test(compact)) return law.find(m => m.flags === "q") || null;
+  if (/^(o-o|00|oo)$/.test(compact)) return law.find(m => m.flags === "k") || null;
+  if (compact.length >= 4) {
+    const from = chessParseAlg(compact.slice(0, 2)), to = chessParseAlg(compact.slice(2, 4));
+    if (from >= 0 && to >= 0) {
+      const promo = compact[4] || null;
+      return law.find(m => m.from === from && m.to === to && (!promo || m.promotion === promo)) || null;
+    }
+  }
+  const san = compact.replace(/0/g, "o");
+  return law.find(m => chessSan(pos, m).toLowerCase() === san) || null;
+}
+function chessMoveLabel(mv) {
+  if (mv.flags === "k") return "O-O";
+  if (mv.flags === "q") return "O-O-O";
+  return chessAlg(mv.from) + "→" + chessAlg(mv.to) + (mv.promotion ? "=" + mv.promotion.toUpperCase() : "");
+}
+function chessReportMove(mv) {
+  const c = state.chess;
+  if (!c || c.result) return;
+  const said = chessMoveLabel(mv);
+  chessApply(mv, chessOpp(c.userColor));
+  c.lastOpponent = said;
+  c.suggestion = null;
+  c.sel = null; c.wrong = false; c.draft = "";
+  chessAdvance();
+}
+function chessSubmitMove() {
+  const c = state.chess;
+  if (!c || c.result) return;
+  const input = $("#chessMoveInput");
+  const mv = chessParseMove(c.pos, c.pos.turn, input ? input.value : "");
+  if (!mv) { c.wrong = true; renderChessPhase(); const again = $("#chessMoveInput"); if (again) again.focus(); return; }
+  chessReportMove(mv);
+}
+function chessUndo() {
+  const c = state.chess;
+  if (!c || c.phase !== "board") return;
+  clearTimeout(c.timer);
+  c.sel = null; c.wrong = false; c.result = null; c.draft = "";
+  let removed = false, lastUserMove = null;
+  while (c.history.length) {
+    const snap = c.history.pop();
+    if (snap.mover === c.userColor && !lastUserMove) lastUserMove = snap.mv;
+    if (snap.mover === chessOpp(c.userColor)) {
+      c.pos = snap.pos;
+      c.keys = snap.keysBefore.slice();
+      removed = true;
+      break;
+    }
+  }
+  if (!removed) {
+    c.pos = chessInitial();
+    c.keys = [chessKey(c.pos)];
+    c.suggestion = null;
+  } else {
+    c.suggestion = lastUserMove || null;
+  }
+  c.lastFrom = null; c.lastTo = null; c.lastOpponent = "";
+  chessAdvance();
+}
+function renderChessPhase() {
+  const c = state.chess, o = $("#chessOverlay");
+  if (!c || !o) return;
+  const rtl = ["ar", "fa", "ur", "he"].includes(c.lang) ? "rtl" : "ltr";
+  if (c.phase === "intro") {
+    o.innerHTML = `<div class="chess-card intro" dir="${rtl}" style="direction:${rtl}">
+      <div class="chess-icon">♞</div>
+      <h3>${esc(chessT("title"))}</h3>
+      <p>${esc(chessT("intro"))}</p>
+      <div class="chess-actions">
+        <button class="chess-btn primary" data-chess="enter">${esc(chessT("enter"))}</button>
+        <button class="chess-btn ghost" data-chess="close">${esc(chessT("close"))}</button>
+      </div>
+    </div>`;
+    return;
+  }
+  if (c.phase === "color") {
+    o.innerHTML = `<div class="chess-card color" dir="${rtl}" style="direction:${rtl}">
+      <div class="chess-icon">♟</div>
+      <h3>${esc(chessT("choose"))}</h3>
+      <div class="chess-color-options">
+        <button class="chess-color-btn white" data-chess="color" data-color="w"><span>♟</span><span>${esc(chessT("white"))}</span></button>
+        <button class="chess-color-btn black" data-chess="color" data-color="b"><span>♟</span><span>${esc(chessT("black"))}</span></button>
+      </div>
+      <div class="chess-actions" style="margin-top:18px"><button class="chess-btn ghost" data-chess="close">${esc(chessT("close"))}</button></div>
+    </div>`;
+    return;
+  }
+  const waiting = c.pos.turn !== c.userColor;
+  const mv = c.suggestion;
+  let status = "", statusCls = "";
+  if (c.result) {
+    status = c.result.type === "mate" ? (c.result.winner === c.userColor ? chessT("win") : chessT("lose")) : chessT("draw");
+    statusCls = "done";
+  } else if (c.wrong) { status = chessT("wrong"); statusCls = "bad"; }
+  else if (waiting) status = c.history.some(h => h.mover === chessOpp(c.userColor)) ? chessT("ask") : chessT("first");
+  else status = chessT("onSite");
+  if (!c.result && !waiting && chessInCheck(c.pos, c.userColor)) status += " · " + chessT("check");
+  const report = c.lastOpponent ? `<div class="chess-report">${esc(chessT("opponent", { move: c.lastOpponent }))}</div>` : "";
+  const moveText = mv ? `${chessAlg(mv.from)} → ${chessAlg(mv.to)}${mv.promotion ? "=" + mv.promotion.toUpperCase() : ""}` : "";
+  const play = mv ? `<div class="chess-move"><span class="glyph">${CHESS_GLYPH[mv.t] || "♟"}</span><div><span class="label">${esc(chessT("play"))}</span><b>${moveText}</b></div></div>` : "";
+  const form = (!c.result && waiting) ? `<div class="chess-form">
+    <input id="chessMoveInput" type="text" inputmode="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="${esc(chessT("hint"))}" value="${esc(c.draft)}">
+    <button class="chess-btn primary" data-chess="submit" type="button">${esc(chessT("send"))}</button>
+  </div>` : "";
+  const canUndo = c.history.some(h => h.mover === chessOpp(c.userColor));
+  o.innerHTML = `<div class="chess-card chess-companion" dir="${rtl}" style="direction:${rtl}">
+    <div class="chess-top"><b>${esc(chessT("title"))}</b><button class="chess-back" data-chess="back">${esc(chessT("back"))}</button></div>
+    <div class="chess-status ${statusCls}">${esc(status)}</div>
+    ${report}${play}${form}
+    <div class="chess-foot"><button class="chess-btn" data-chess="undo"${canUndo ? "" : " disabled"}>${esc(chessT("undo"))}</button></div>
+  </div>`;
+}
+
 async function init() {
   applyFavicon();
   fitViewport();
@@ -1536,6 +2180,7 @@ async function init() {
     window.visualViewport.addEventListener("scroll", fitViewport, { passive: true });
   }
   if (window.ResizeObserver) new ResizeObserver(() => fitViewport()).observe(document.documentElement);
+  window.addEventListener("pagehide", () => { releaseLock(); flushPersist(); });
   if (location.protocol === "file:") {
     setStatus("افتح عبر رابط الموقع", "off");
     toast("الصفحة تحتاج رابط الموقع أو localhost", "err");
