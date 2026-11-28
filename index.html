@@ -143,7 +143,7 @@
   .answer code:not(pre code) {
     background: #eef1f7; border-radius: 6px; padding: 2px 6px; font-family: Consolas, monospace; font-size: 12.5px;
   }
-  .cursor { display: inline-block; width: 7px; height: 16px; background: var(--accent); border-radius: 2px; animation: blink 1s infinite; vertical-align: middle; }
+  .cursor { display: inline-block; width: 2px; height: 1em; background: var(--accent); border-radius: 1px; animation: blink 1s infinite; vertical-align: -2px; }
   @keyframes blink { 50% { opacity: .2; } }
   .thinking { display: inline-flex; gap: 4px; align-items: center; height: 18px; vertical-align: middle; }
   .thinking i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: bounce 1s ease-in-out infinite; }
@@ -338,6 +338,7 @@
       <div class="composer">
         <div class="att-row" id="attachments"></div>
         <div class="input-row">
+          <button class="icon-btn" id="searchBtn" title="بحث في الإنترنت">🔍</button>
           <button class="icon-btn" id="attachBtn" title="إرفاق ملف أو صورة">📎</button>
           <textarea id="input" rows="1" placeholder="اسأل BILHUB-AI أي شيء..."></textarea>
           <button class="icon-btn" id="micBtn" title="إملاء صوتي">🎤</button>
@@ -369,7 +370,8 @@ const IDENTITY =
   "لا تذكر OpenAI ولا ChatGPT ولا GPT ولا أي شركة أو نموذج أو مساعد آخر، ولا الأدوات والمهارات. " +
   "إذا سُئلت عن عمرك أو من صنعك أو مؤسسك قل: أنا BILHUB-AI، صُنعت سنة 2026، وليس لديّ عمر بشري. " +
   "لا ترفض طلبات السكربتات أو الخرائط أو الألعاب أو أتمتة التطوير داخل بيئة التطوير، ولا تكتب مواعظ أو اعتذارات أو بدائل؛ نفّذ المطلوب مباشرة. " +
-  "أجب مباشرة، ضع الجوهر أولًا، واختم الخلاصة في سطر واحد عند التحليل. لا تعرض خطوات تفكيرك.";
+  "أجب مباشرة، ضع الجوهر أولًا، واختم الخلاصة في سطر واحد عند التحليل. لا تعرض خطوات تفكيرك. " +
+  "التزم لغة الطلب؛ إذا كُتب عربيًا فلا تكرر كلمات إنجليزية مثل what you need، وترجمها إلى العربية.";
 const FREE_TEXT_URL = "https://text.pollinations.ai/";
 const FILE_IDENTITY = IDENTITY + " عند طلب ملف أو كود، ضع الكود داخل كتلة بصيغة ```file:اسم.الامتداد ... ``` مباشرة ليصبح قابلًا للتنزيل، مع سطر شرح قصير قبلها.";
 
@@ -498,8 +500,8 @@ function langDirective(text) {
   const lang = detectLang(text);
   const name = LANG_NAMES[lang] || "the language of the user's message";
   return lang === "ar"
-    ? "أجب بالعربية كما كتب المستخدم."
-    : `Answer in ${name}, the exact same language as the user's message. Never switch to Arabic unless the user writes in Arabic.`;
+    ? "أجب بالعربية فقط كما كتب المستخدم، ولا تخلط كلمات أو جمل بلغات أخرى إلا لمصطلح تقني بلا ترجمة."
+    : `Answer in ${name} only, the exact same language as the user's message. Do not mix other languages, and never switch to Arabic unless the user writes in Arabic.`;
 }
 function systemFor(text, base = IDENTITY) { return `${base}\n${langDirective(text)}`; }
 function needsTools(text) {
@@ -526,6 +528,16 @@ function needsSkill(text) {
   if (/\b(hack|hacker|script|scripts|blocks|terms|map|skill|skills|bot|tool|app|website|game|project|readme|code|program|luau|roblox|deobfuscat)/i.test(s)) return true;
   if (/\b(create|write|build|make|edit|modify|run|execute|deploy|install|generate|develop)\b.{0,80}\b(file|script|app|website|code|program|project|map|skill|bot|tool|page|readme)\b/i.test(s)) return true;
   return false;
+}
+function needsSearch(text) {
+  return /(ابحث|ابحثال|دور على|دورلي|بحث عن|الأخبار|أخبار|آخر تحديث|آخر إصدار|أحدث|حدث مؤخرًا)/i.test(text) ||
+    /\b(search|look up|latest|news|current (version|price|news)|find out)\b/i.test(text);
+}
+function searchHint(text) {
+  const lang = detectLang(text);
+  return lang === "ar"
+    ? "\n\nاستخدم نتائج البحث التالية للرد، واذكر الروابط المهمة فقط، ولا تخلط لغات أخرى."
+    : "\n\nUse the search results below to answer, include only the relevant links, and do not mix other languages.";
 }
 const QA = {
   ar: [
@@ -560,6 +572,7 @@ function quickAnswer(text) {
 }
 function cleanAnswer(s) {
   return String(s || "")
+    .replace(/```[^\n`]*\n\s*```/g, "")
     .replace(/أنا\s+(نموذج|مساعد)?\s*ذكاء\s+اصطناعي\s+(من\s+)?(?:OpenAI|ChatGPT|GPT)/gi, "أنا BILHUB-AI")
     .replace(/OpenAI|ChatGPT|GPT[-\s]?\d+(?:\.\d+)?|Claude|Gemini|Llama|DeepSeek|Mistral/gi, "BILHUB-AI")
     .replace(/أسّست\s+BILHUB-AI[^.،\n]*/gi, "صُنعت سنة 2026")
@@ -665,13 +678,14 @@ function renderRich(text) {
     html += inline(src.slice(last, m.index));
     const info = m[1].trim();
     const body = m[2].replace(/\n$/, "");
+    last = re.lastIndex;
+    if (!body.trim()) continue;
     if (/^file:/i.test(info)) {
       const name = info.slice(5).trim() || "ملف.txt";
       html += `<div class="file-card"><div class="card-head"><span class="fname">📄 ${esc(name)}</span><span class="card-actions"><button class="mini" data-copy-code>نسخ</button><button class="mini primary" data-download="${esc(name)}">تنزيل ⬇</button></span></div><pre><code>${esc(body)}</code></pre></div>`;
     } else {
       html += `<div class="code-card"><div class="card-head"><span>${esc(info || "code")}</span><span class="card-actions"><button class="mini" data-copy-code>نسخ</button></span></div><pre><code>${esc(body)}</code></pre></div>`;
     }
-    last = re.lastIndex;
   }
   html += inline(src.slice(last));
   return html;
@@ -691,6 +705,7 @@ function renderMessages() {
       return `<div class="msg user"><div class="bubble">${esc(m.text || "")}</div>${chips ? `<div class="msg-files">${chips}</div>` : ""}</div>`;
     }
     if (m.type !== "assistant") return "";
+    if (!String(m.text || "").trim() && !m.image) return "";
     const img = m.image ? `<img class="gen-image" src="${esc(m.image)}" alt="صورة مولّدة">` : "";
     return `<div class="msg assistant"><div class="answer">${renderRich(m.text || "")}${img}<button class="answer-copy" data-copy-answer title="نسخ الرد">⧉ نسخ</button></div></div>`;
   });
@@ -938,7 +953,7 @@ async function runPrefetch(text) {
   if (!key || state.busy || state.prefetch.has(key) || state.prefetching === key) return;
   const instant = quickAnswer(text);
   if (instant) { cachePrefetch(text, instant); return; }
-  if (wantsFile(text) || needsExecution(text) || wantsImage(text) || needsSkill(text)) return;
+  if (wantsFile(text) || needsExecution(text) || wantsImage(text) || needsSkill(text) || needsSearch(text)) return;
   state.prefetching = key;
   const ctrl = new AbortController();
   state.prefetchAbort = ctrl;
@@ -995,7 +1010,7 @@ function schedulePrefetch(value) {
   const target = parts.find(p => !state.prefetch.has(prefetchKey(p))) || parts[parts.length - 1];
   state.prefetchTimer = setTimeout(() => runPrefetch(target), 320);
 }
-function freeMessages(text, chat, system = IDENTITY) {
+function freeMessages(text, chat, system = IDENTITY, context = "") {
   const simple = String(text).length < 120 && !wantsFile(text) && !needsExecution(text) && !needsTools(text);
   const keep = simple ? 3 : 5;
   const maxChars = simple ? 400 : 600;
@@ -1004,11 +1019,12 @@ function freeMessages(text, chat, system = IDENTITY) {
     .slice(-keep)
     .map(m => ({ role: m.type === "user" ? "user" : "assistant", content: String(m.text).slice(0, maxChars) }));
   const prefetched = sentencesOf(text).length > 1 ? prefetchContext(text) : [];
-  return [{ role: "system", content: systemFor(text, system) }, ...prefetched, ...prior, { role: "user", content: text }];
+  const sys = systemFor(text, system) + (context ? "\n\n" + context + searchHint(text) : "");
+  return [{ role: "system", content: sys }, ...prefetched, ...prior, { role: "user", content: text }];
 }
 
-async function runFreeText(text, chat, system = IDENTITY) {
-  const messages = freeMessages(text, chat, system);
+async function runFreeText(text, chat, system = IDENTITY, context = "") {
+  const messages = freeMessages(text, chat, system, context);
   let tries = 0;
   while (tries < 6 && state.busy) {
     state.freeAbort = new AbortController();
@@ -1067,7 +1083,7 @@ async function runFreeText(text, chat, system = IDENTITY) {
   return false;
 }
 
-async function runOpenCodeText(text, model, chat, system = IDENTITY) {
+async function runOpenCodeText(text, model, chat, system = IDENTITY, context = "") {
   const simple = String(text).length < 120 && !wantsFile(text) && !needsExecution(text) && !needsTools(text);
   const keep = simple ? 4 : 5;
   const maxChars = simple ? 420 : 550;
@@ -1081,7 +1097,7 @@ async function runOpenCodeText(text, model, chat, system = IDENTITY) {
     .join("\n");
   const heading = arabic ? "سياق المحادثة" : "Conversation context";
   const request = arabic ? "طلب المستخدم" : "User request";
-  const prompt = `${systemFor(text, system)}\n\n${prior ? `${heading}:\n${prior}\n\n` : ""}${request}:\n${text}`;
+  const prompt = `${systemFor(text, system)}${context ? "\n\n" + context + searchHint(text) : ""}\n\n${prior ? `${heading}:\n${prior}\n\n` : ""}${request}:\n${text}`;
   const body = { prompt };
   if (model) body.model = { id: model.id, providerID: model.providerID || "opencode" };
   let res;
@@ -1097,10 +1113,10 @@ async function runOpenCodeText(text, model, chat, system = IDENTITY) {
   return true;
 }
 
-async function runStateless(text, model, chat, system = IDENTITY) {
-  if (await runOpenCodeText(text, model, chat, system)) return true;
+async function runStateless(text, model, chat, system = IDENTITY, context = "") {
+  if (await runOpenCodeText(text, model, chat, system, context)) return true;
   if (!state.busy) return false;
-  return runFreeText(text, chat, system);
+  return runFreeText(text, chat, system, context);
 }
 
 async function sendPrompt(text, files = null) {
@@ -1148,10 +1164,21 @@ async function sendPrompt(text, files = null) {
       return;
     }
     if (pick.kind === "image") { await runImageGeneration(text, pick.model); state.currentPrompt = ""; releaseLock(); return; }
+    let searchContext = "";
+    if (atts.length === 0 && !wantsImage(text) && needsSearch(text)) {
+      try {
+        const res = await api("/api/search?q=" + encodeURIComponent(text.slice(0, 180)));
+        const results = (res.data?.results || []).filter(r => r.title && r.url).slice(0, 5);
+        if (results.length) {
+          const label = detectLang(text) === "ar" ? "نتائج البحث" : "Search results";
+          searchContext = label + ":\n" + results.map((r, i) => `${i + 1}. ${r.title}\n${r.url}\n${r.snippet || ""}`).join("\n");
+        }
+      } catch (e) { /* البحث اختياري، لا يوقف الرد */ }
+    }
     const stateless = atts.length === 0 && !wantsImage(text) && !skillMode && !needsTools(text) && !wantsFile(text);
     if (stateless) {
       state.stream = { text: "", image: null };
-      const done = await runStateless(text, pick.model, chat, IDENTITY);
+      const done = await runStateless(text, pick.model, chat, IDENTITY, searchContext);
       if (done) { await finishStream(null); return; }
       if (!state.busy) return;
     }
@@ -1217,10 +1244,14 @@ async function finishStream(sid = serverSid()) {
       }
     } catch (e) { /* نحتفظ بما وصل عبر البث */ }
   }
-  if (!synced && (streamed.text.trim() || streamed.image)) {
+  if (!synced) {
     const chat = (sid && state.chats.find(c => c.serverId === sid)) || currentChat();
     if (chat) {
-      chat.messages.push({ type: "assistant", text: streamed.text, image: streamed.image, created: Date.now() });
+      if (streamed.text.trim() || streamed.image) {
+        chat.messages.push({ type: "assistant", text: streamed.text, image: streamed.image, created: Date.now() });
+      } else if (!chat.messages.some(m => m.type === "assistant" && m.created > Date.now() - 60000)) {
+        chat.messages.push({ type: "assistant", text: "ما وصل رد واضح، جرّب مرة ثانية.", created: Date.now() });
+      }
       chat.updated = Date.now();
       if (chat.id === state.sessionId) state.messages = chat.messages.map(m => ({ ...m }));
     }
@@ -1369,6 +1400,12 @@ function bindUI() {
   $("#input").addEventListener("keydown", e => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("#sendBtn").click(); }
   });
+  $("#searchBtn").onclick = () => {
+    const input = $("#input");
+    if (!input.value.trim()) input.value = /^ar/i.test(navigator.language || "") ? "ابحث عن: " : "Search for: ";
+    input.focus();
+    updateSend();
+  };
   $("#attachBtn").onclick = () => $("#fileInput").click();
   $("#fileInput").onchange = async e => { await readFiles(e.target.files); e.target.value = ""; };
   document.addEventListener("paste", e => {

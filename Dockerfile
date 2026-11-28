@@ -9,6 +9,7 @@ RUN npm install -g @opencode/cli@2.4.2
 COPY start.sh /start.sh
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY index.html /usr/share/nginx/html/index.html
+COPY search.js /app/search.js
 COPY opencode.json /root/.config/opencode/opencode.json
 COPY BILHUB.md /root/.config/opencode/BILHUB.md
 COPY skills.zip /tmp/skills.zip
