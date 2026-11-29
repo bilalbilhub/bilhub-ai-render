@@ -1948,22 +1948,6 @@ function chessInCheck(pos, color) {
 function chessKey(pos) {
   return pos.board.map(p => p ? p.c + p.t : "-").join("") + "|" + pos.turn + "|" + Number(pos.castling.wk) + Number(pos.castling.wq) + Number(pos.castling.bk) + Number(pos.castling.bq) + "|" + pos.ep;
 }
-function chessEvalTurn(pos) {
-  let score = 0;
-  for (let sq = 0; sq < 64; sq++) {
-    const pc = pos.board[sq];
-    if (!pc) continue;
-    const f = chessF(sq), r = chessR(sq);
-    const center = 3.5 - Math.abs(f - 3.5) - Math.abs(r - 3.5);
-    let v = CHESS_VALUE[pc.t];
-    if (pc.t === "p") v += Math.round(center * 3) + (r >= 2 && r <= 5 ? 8 : 0);
-    if (pc.t === "n" || pc.t === "b") v += Math.round(center * 5);
-    if (pc.t === "q") v += Math.round(center * 2);
-    if (pc.t === "k" && r > 4) v -= 10;
-    score += pc.c === "w" ? v : -v;
-  }
-  return pos.turn === "w" ? score : -score;
-}
 function chessOrder(moves) {
   return moves.slice().sort((a, b) => {
     const sa = (a.captured ? CHESS_VALUE[a.captured.t] : 0) + (a.promotion ? 800 : 0);
@@ -1971,46 +1955,8 @@ function chessOrder(moves) {
     return sb - sa;
   });
 }
-function chessNegamax(pos, depth, alpha, beta, deadline) {
-  if (Date.now() > deadline) return chessEvalTurn(pos);
-  const moves = chessOrder(chessLegal(pos, pos.turn));
-  if (!moves.length) return chessInCheck(pos, pos.turn) ? -100000 + depth : 0;
-  if (depth <= 0) return chessEvalTurn(pos);
-  let best = -Infinity;
-  for (const m of moves) {
-    const score = -chessNegamax(chessMake(pos, m), depth - 1, -beta, -alpha, deadline);
-    if (score > best) best = score;
-    if (best > alpha) alpha = best;
-    if (alpha >= beta) break;
-  }
-  return best;
-}
 function chessMoveToken(m) { return chessAlg(m.from) + chessAlg(m.to) + (m.promotion || ""); }
-function chessBest(pos, color, preferred = null) {
-  const moves = chessOrder(chessLegal(pos, color));
-  if (!moves.length) return null;
-  if (preferred) {
-    const i = moves.findIndex(m => chessMoveToken(m) === chessMoveToken(preferred));
-    if (i > 0) moves.unshift(moves.splice(i, 1)[0]);
-  }
-  const deadline = Date.now() + 1400;
-  let bestMove = moves[0], bestScore = -Infinity, prefScore = -Infinity;
-  for (let depth = 2; depth <= 5; depth++) {
-    let localBest = null, localScore = -Infinity, alpha = -Infinity, complete = true;
-    for (const m of moves) {
-      if (Date.now() > deadline) { complete = false; break; }
-      const score = -chessNegamax(chessMake(pos, m), depth - 1, -Infinity, -alpha, deadline);
-      if (score > localScore) { localScore = score; localBest = m; }
-      if (localScore > alpha) alpha = localScore;
-      if (preferred && chessMoveToken(m) === chessMoveToken(preferred)) prefScore = score;
-    }
-    if (localBest) { bestMove = localBest; bestScore = localScore; }
-    if (!complete) break;
-  }
-  if (preferred && prefScore >= bestScore - 70) return moves.find(m => chessMoveToken(m) === chessMoveToken(preferred)) || bestMove;
-  return bestMove;
-}
-/* Chess moves come from BILHUB-AI planning through OpenCode only; the local evaluator is a deterministic last resort, never random. */
+/* Chess decisions come only from the BILHUB agent on the server; no local move chooser. */
 const chessAiCache = new Map();
 function chessFen(pos) {
   const rows = [];
@@ -2038,42 +1984,56 @@ async function chessAskAi(pos, color) {
     IDENTITY +
     "\n\nأنت محلل شطرنج. اختر أقوى حركة للون " + side + " من الموقف التالي. " +
     "خطّط أربع حركات قادمة بترتيبها، وراجع التهديدات والمكاسب، ثم اكتب الحركة الأولى فقط داخل << >>. " +
-    "لا تكتب أي شرح أو كلمات أخرى، ولا تختر حركة عشوائية.\n\n" +
+    "لا تستخدم أي أداة، ولا تكتب أي شرح أو كلمات أخرى، ولا تختر حركة عشوائية.\n\n" +
     "FEN: " + chessFen(pos) + "\n" +
     "الحركات القانونية: " + legal + "\n" +
     "الحركة: <<";
   const parse = text => {
-    const boxed = String(text).match(/<<\s*([a-h][1-8][a-h][1-8][qrbn]?)\s*>>/i);
-    if (!boxed) return null;
-    const token = boxed[1].toLowerCase();
-    return moves.find(x => chessMoveToken(x) === token) || null;
-  };
-  const model = fastChatModel();
-  if (!model) return chessBest(pos, color);
-  const body = JSON.stringify({
-    prompt,
-    temperature: 0,
-    model: { id: model.id, providerID: model.providerID || "opencode" },
-  });
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), attempt ? 6000 : 4500);
-    try {
-      const res = await api("/api/experimental/generate/text", {
-        method: "POST",
-        body,
-        signal: ctrl.signal,
-      });
-      const mv = parse(String(res?.data?.text ?? res?.text ?? ""));
-      if (mv) return mv;
-    } catch (e) {
-      if (/rate_limit|free usage limit|429|مشغولة/i.test(String(e?.message || e))) break;
-    } finally {
-      clearTimeout(timer);
+    const s = String(text || "");
+    const boxed = s.match(/<<\s*([a-h][1-8][a-h][1-8][qrbn]?)\s*>>/i);
+    const tokens = Array.from(s.matchAll(/[a-h][1-8][a-h][1-8][qrbn]?/gi), m => m[0].toLowerCase());
+    const ordered = boxed ? [boxed[1].toLowerCase(), ...tokens] : tokens;
+    for (const token of ordered) {
+      const m = moves.find(x => chessMoveToken(x) === token);
+      if (m) return m;
     }
-    if (attempt === 0) await new Promise(r => setTimeout(r, 400));
+    return null;
+  };
+  const c = state.chess;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      if (!state.models.length) await loadModels().catch(() => {});
+      if (!c.serverSid) {
+        const res = await api("/api/session", {
+          method: "POST",
+          body: JSON.stringify({ title: "BILHUB-AI للشطرنج", location: { directory: WORKSPACE }, agent: AGENT }),
+        });
+        if (state.chess !== c) return null;
+        c.serverSid = res.data.id;
+        const model = state.models.find(m => m.id === "big-pickle") || state.defaultModel;
+        if (model) await api(`/api/session/${encodeURIComponent(c.serverSid)}/model`, {
+          method: "POST",
+          body: JSON.stringify({ model: { id: model.id, providerID: model.providerID || "opencode" } }),
+        }).catch(() => {});
+      }
+      const text = attempt ? prompt + "\n\nأعطِ حركة قانونية واحدة فقط من القائمة، داخل << >>." : prompt;
+      await api(`/api/session/${encodeURIComponent(c.serverSid)}/prompt`, {
+        method: "POST",
+        body: JSON.stringify({ text, files: [] }),
+      });
+      await api(`/api/experimental/session/${encodeURIComponent(c.serverSid)}/wait`, { method: "POST" });
+      const res = await api(`/api/session/${encodeURIComponent(c.serverSid)}/message`);
+      const msgs = (res.data || []).filter(m => m.type === "assistant");
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        const mv = parse(messageText(msgs[i]));
+        if (mv) return mv;
+      }
+    } catch (e) {
+      c.serverSid = null;
+    }
+    if (attempt === 0) await new Promise(r => setTimeout(r, 600));
   }
-  return chessBest(pos, color);
+  return null;
 }
 function chessInsufficient(pos) {
   const minors = [];
@@ -2091,7 +2051,7 @@ function chessOutcome(pos, keys) {
 }
 function openChessIntro(text) {
   closeChess();
-  state.chess = { lang: chessLang(text), phase: "intro", userColor: null, pos: null, history: [], keys: [], timer: 0, pending: null, awaitingOpp: false, thinking: false, sel: null, wrong: "", lastFrom: null, lastTo: null, result: null };
+  state.chess = { lang: chessLang(text), phase: "intro", userColor: null, pos: null, history: [], keys: [], timer: 0, serverSid: null, pending: null, awaitingOpp: false, thinking: false, sel: null, wrong: "", lastFrom: null, lastTo: null, result: null };
   $("#chessOverlay").hidden = false;
   renderChessPhase();
 }
@@ -2109,7 +2069,7 @@ function chessStart(color) {
   c.pos = chessInitial();
   c.history = [];
   c.keys = [chessKey(c.pos)];
-  c.pending = null; c.awaitingOpp = false; c.thinking = false; c.sel = null; c.wrong = ""; c.lastFrom = null; c.lastTo = null; c.result = null;
+  c.pending = null; c.awaitingOpp = false; c.thinking = false; c.sel = null; c.wrong = ""; c.lastFrom = null; c.lastTo = null; c.result = null; c.serverSid = null;
   c.phase = "board";
   chessNextPending();
   renderChessPhase();
@@ -2126,6 +2086,7 @@ async function chessNextPending() {
   const c = state.chess;
   if (!c || c.phase !== "board") return;
   clearTimeout(c.timer);
+  c.timer = 0;
   const over = chessOutcome(c.pos, c.keys);
   if (over) { c.result = over; c.pending = null; c.awaitingOpp = false; c.thinking = false; renderChessPhase(); return; }
   if (c.pos.turn !== c.userColor) {
@@ -2134,15 +2095,21 @@ async function chessNextPending() {
     return;
   }
   const key = chessKey(c.pos) + "|" + c.userColor;
+  const cached = chessAiCache.get(key);
+  if (cached) {
+    c.pending = { mv: cached, mover: c.userColor };
+    c.awaitingOpp = false; c.thinking = false; c.sel = null; c.wrong = "";
+    renderChessPhase();
+    return;
+  }
   c.pending = null; c.awaitingOpp = false; c.thinking = true; c.sel = null; c.wrong = "";
   renderChessPhase();
-  const ai = chessAiCache.get(key) || await chessAskAi(c.pos, c.userColor);
+  const ai = await chessAskAi(c.pos, c.userColor);
   if (state.chess !== c || c.phase !== "board" || chessKey(c.pos) + "|" + c.userColor !== key) return;
+  if (!ai) { c.timer = setTimeout(() => chessNextPending(), 3000); return; }
+  chessAiCache.set(key, ai);
   c.thinking = false;
-  if (ai) chessAiCache.set(key, ai);
-  const mv = ai || chessBest(c.pos, c.userColor);
-  if (!mv) { c.result = { type: "draw" }; c.pending = null; renderChessPhase(); return; }
-  c.pending = { mv, mover: c.userColor };
+  c.pending = { mv: ai, mover: c.userColor };
   renderChessPhase();
 }
 function chessConfirm() {
