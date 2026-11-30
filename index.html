@@ -2002,26 +2002,31 @@ async function chessAskAi(pos, color) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       if (!state.models.length) await loadModels().catch(() => {});
-      if (!c.serverSid) {
-        const res = await api("/api/session", {
-          method: "POST",
-          body: JSON.stringify({ title: "BILHUB-AI للشطرنج", location: { directory: WORKSPACE }, agent: AGENT }),
-        });
-        if (state.chess !== c) return null;
-        c.serverSid = res.data.id;
-        const model = state.models.find(m => m.id === "big-pickle") || state.defaultModel;
-        if (model) await api(`/api/session/${encodeURIComponent(c.serverSid)}/model`, {
-          method: "POST",
-          body: JSON.stringify({ model: { id: model.id, providerID: model.providerID || "opencode" } }),
-        }).catch(() => {});
-      }
+      const created = await api("/api/session", {
+        method: "POST",
+        body: JSON.stringify({ title: "BILHUB-AI للشطرنج", location: { directory: WORKSPACE }, agent: AGENT }),
+      });
+      if (state.chess !== c) return null;
+      const sid = created.data.id;
+      c.serverSid = sid;
+      const model = state.models.find(m => m.id === "big-pickle") || state.defaultModel;
+      if (model) await api(`/api/session/${encodeURIComponent(sid)}/model`, {
+        method: "POST",
+        body: JSON.stringify({ model: { id: model.id, providerID: model.providerID || "opencode" } }),
+      }).catch(() => {});
       const text = attempt ? prompt + "\n\nأعطِ حركة قانونية واحدة فقط من القائمة، داخل << >>." : prompt;
-      await api(`/api/session/${encodeURIComponent(c.serverSid)}/prompt`, {
+      await api(`/api/session/${encodeURIComponent(sid)}/prompt`, {
         method: "POST",
         body: JSON.stringify({ text, files: [] }),
       });
-      await api(`/api/experimental/session/${encodeURIComponent(c.serverSid)}/wait`, { method: "POST" });
-      const res = await api(`/api/session/${encodeURIComponent(c.serverSid)}/message`);
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 20000);
+      try {
+        await api(`/api/experimental/session/${encodeURIComponent(sid)}/wait`, { method: "POST", signal: ctrl.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+      const res = await api(`/api/session/${encodeURIComponent(sid)}/message`);
       const msgs = (res.data || []).filter(m => m.type === "assistant");
       for (let i = msgs.length - 1; i >= 0; i--) {
         const mv = parse(messageText(msgs[i]));
@@ -2030,7 +2035,7 @@ async function chessAskAi(pos, color) {
     } catch (e) {
       c.serverSid = null;
     }
-    if (attempt === 0) await new Promise(r => setTimeout(r, 600));
+    if (attempt === 0) await new Promise(r => setTimeout(r, 500));
   }
   return null;
 }
